@@ -39,6 +39,7 @@ import {
 } from './components';
 import { useFinance } from './store';
 import { useTheme, ui } from './theme';
+import { GlassPanel } from './GlassSurface';
 import { GlassPressable } from './GlassPressable';
 import { useToday } from './useToday';
 export function TransactionRow({
@@ -493,6 +494,7 @@ export function History({
   onOpen: (t: Transaction) => void;
 }) {
   const { finance, preferences } = useFinance();
+  const { colors: c } = useTheme();
   const today = useToday();
   const yesterday = new Date(today);
   yesterday.setDate(yesterday.getDate() - 1);
@@ -676,7 +678,9 @@ export function History({
                   {dateText(transactionTime(transactions[0]))}
                 </Copy>
               </Text>
-              <View>
+              <GlassPanel
+                style={[historyStyles.entries, { backgroundColor: c.surface }]}
+              >
                 {transactions.map(t => (
                   <TransactionRow
                     key={t.id}
@@ -685,7 +689,7 @@ export function History({
                     onPress={() => onOpen(t)}
                   />
                 ))}
-              </View>
+              </GlassPanel>
             </View>
           );
         })
@@ -702,4 +706,5 @@ export function History({
 const historyStyles = StyleSheet.create({
   day: { gap: 4, marginBottom: 12 },
   heading: { paddingTop: 10, paddingBottom: 4 },
+  entries: { paddingHorizontal: 14, borderRadius: 18 },
 });

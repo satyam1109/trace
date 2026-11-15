@@ -155,11 +155,12 @@ class PaymentPromptActivity : Activity() {
     private fun dp(value: Int) = (value * resources.displayMetrics.density).toInt()
     private fun tint(resource: Int): Int {
         val hex = when (resource) {
-        R.color.trace_navy -> if (darkPopup) "#17191C" else "#FAF9F6"
-        R.color.trace_navy_raised -> if (darkPopup) "#25282D" else "#F0EFEB"
-        R.color.trace_on_navy, R.color.trace_gold -> if (darkPopup) "#F1F0EC" else "#202329"
-        R.color.trace_on_navy_muted -> if (darkPopup) "#A5A9AF" else "#6E7279"
-        R.color.trace_danger, R.color.trace_danger_on_navy -> if (darkPopup) "#FFB4AB" else "#A54238"
+        R.color.trace_navy -> if (darkPopup) "#173D5E" else "#D8E8F6"
+        R.color.trace_navy_raised -> if (darkPopup) "#2B5576" else "#BED5EB"
+        R.color.trace_on_navy -> if (darkPopup) "#F0F7FF" else "#102F4C"
+        R.color.trace_gold -> if (darkPopup) "#B6DCFF" else "#175C9C"
+        R.color.trace_on_navy_muted -> if (darkPopup) "#BFD8EE" else "#3B5772"
+        R.color.trace_danger, R.color.trace_danger_on_navy -> if (darkPopup) "#FFB9BF" else "#A2333B"
         else -> return getColor(resource)
         }
         return Color.parseColor(hex)
@@ -187,7 +188,7 @@ class PaymentPromptActivity : Activity() {
     private fun button(label: String, primary: Boolean = false) = Button(this).apply {
         text = label; minimumHeight = dp(48); isAllCaps = false
         background = GradientDrawable().apply { setColor(tint(if (primary) R.color.trace_gold else R.color.trace_navy_raised)); cornerRadius = dp(14).toFloat() }
-        setTextColor(tint(if (primary) R.color.trace_navy else R.color.trace_on_navy))
+        setTextColor(if (primary) Color.parseColor(if (darkPopup) "#0B2C4B" else "#FFFFFF") else tint(R.color.trace_on_navy))
     }
 
     private fun render(record: JSONObject) {
@@ -199,8 +200,8 @@ class PaymentPromptActivity : Activity() {
         expanded = state?.getBoolean("expanded") ?: false
         card = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL; setPadding(dp(22), dp(10), dp(22), dp(18))
-            background = GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM, intArrayOf(0x0CFFFFFF, 0x00FFFFFF)).apply {
-                cornerRadius = dp(28).toFloat(); setStroke(dp(1), if (darkPopup) 0xFF35383D.toInt() else 0xFFE6E5E0.toInt())
+            background = GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM, intArrayOf(0x18FFFFFF, 0x00FFFFFF)).apply {
+                cornerRadius = dp(18).toFloat(); setStroke(dp(1), if (darkPopup) 0x99D9EEFF.toInt() else 0xD9FFFFFF.toInt())
             }
             clipToOutline = true; isFocusableInTouchMode = true
         }
@@ -303,8 +304,8 @@ class PaymentPromptActivity : Activity() {
         if (disposed) return
         if (Build.VERSION.SDK_INT >= 31) paymentWindow.setBackgroundBlurRadius(if (enabled) dp(28) else 0)
         paymentWindow.setBackgroundDrawable(GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM,
-            if (enabled) intArrayOf((tint(R.color.trace_navy) and 0x00FFFFFF) or 0xF5000000.toInt(), (tint(R.color.trace_navy) and 0x00FFFFFF) or 0xF0000000.toInt())
-            else intArrayOf(tint(R.color.trace_navy), tint(R.color.trace_navy))).apply { cornerRadius = dp(28).toFloat() })
+            if (enabled) intArrayOf((tint(R.color.trace_navy) and 0x00FFFFFF) or 0xE6000000.toInt(), (tint(R.color.trace_navy) and 0x00FFFFFF) or 0xEB000000.toInt())
+            else intArrayOf(tint(R.color.trace_navy), tint(R.color.trace_navy))).apply { cornerRadius = dp(18).toFloat() })
     }
     private fun applyWindowMode() {
         if (expanded) {

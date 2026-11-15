@@ -1,1 +1,12 @@
-export { default, Circle, Line, Path, Text } from 'react-native-svg';
+export {
+  default,
+  Circle,
+  Line,
+  Path,
+  Text,
+  Defs,
+  LinearGradient,
+  RadialGradient,
+  Rect,
+  Stop,
+} from 'react-native-svg';

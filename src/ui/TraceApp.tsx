@@ -20,6 +20,8 @@ import type { Transaction, TransactionCategory } from '../types';
 import { monthKey, monthLabel } from '../finance/model';
 import { FinanceProvider, useFinance } from './store';
 import { Theme, ui, useTheme } from './theme';
+import { BlueAmbience } from './BlueBackdrop';
+import { GlassPanel } from './GlassSurface';
 import { GlassMotionContext } from './GlassPressable';
 import { Button, Chip, Copy, Empty, ErrorNotice } from './components';
 import { Home } from './Home';
@@ -283,6 +285,7 @@ function WorkspaceContent() {
     );
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: chrome.bg }}>
+      <BlueAmbience />
       <StatusBar barStyle={dark ? 'light-content' : 'dark-content'} />
       <View
         style={{ flex: 1, width: '100%', maxWidth: 680, alignSelf: 'center' }}
@@ -483,21 +486,20 @@ function WorkspaceContent() {
         </ScrollView>
         <View
           style={{
-            paddingHorizontal: 0,
+            paddingHorizontal: 16,
             paddingTop: 6,
             paddingBottom: 12,
-            backgroundColor: chrome.bg,
+            backgroundColor: 'transparent',
           }}
         >
-          <View
+          <GlassPanel
+            testID="glass-bottom-navigation"
             style={{
               flexDirection: 'row',
               minHeight: 68,
               padding: 6,
               paddingHorizontal: 14,
-              backgroundColor: chrome.bg,
-              borderTopWidth: 1,
-              borderColor: c.line,
+              backgroundColor: chrome.surface,
             }}
           >
             {[
@@ -558,7 +560,7 @@ function WorkspaceContent() {
                 ) : null}
               </Pressable>
             ))}
-          </View>
+          </GlassPanel>
         </View>
       </View>
       {monthPicker ? (

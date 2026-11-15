@@ -26,6 +26,7 @@ import {
 import { isBrowser, ledger } from '../services/ledger';
 import { colors as baseColors } from '../theme';
 import { useTheme } from '../ui/theme';
+import { GlassFinish, glassSurfaceStyle } from '../ui/GlassSurface';
 import type { Transaction, TransactionCategory } from '../types';
 import { Icon } from './Icon';
 import './popupGlass';
@@ -50,15 +51,18 @@ export function IncomingPaymentPrompt({
   onSaved: (discarded?: boolean) => void;
   onEdit: (details: PopupDetails) => void;
 }) {
-  const { colors: palette } = useTheme();
+  const { colors: palette, dark } = useTheme();
   const colors = useMemo(
     () => ({
       ...baseColors,
-      primary: palette.bg,
-      primaryRaised: palette.surface,
-      accent: palette.ink,
+      primary: palette.surface,
+      primaryRaised: palette.subtle,
+      accent: palette.gold,
       onPrimary: palette.ink,
       onPrimaryMuted: palette.muted,
+      line: palette.line,
+      danger: palette.danger,
+      onAccent: palette.onAccent,
     }),
     [palette],
   );
@@ -312,6 +316,8 @@ export function IncomingPaymentPrompt({
           testID="incoming-payment-popup"
           style={[
             styles.sheet,
+            glassSurfaceStyle(palette.surface, dark),
+            { backgroundColor: `${palette.surface}E6` },
             {
               maxHeight: height * 0.84,
               opacity,
@@ -328,6 +334,7 @@ export function IncomingPaymentPrompt({
             },
           ]}
         >
+          <GlassFinish />
           <ScrollView keyboardShouldPersistTaps="handled" bounces={false}>
             <View {...pan.panHandlers}>
               <Pressable
@@ -529,7 +536,7 @@ export function IncomingPaymentPrompt({
                       style={[styles.save, busy && styles.disabled]}
                       onPress={save}
                     >
-                      <Icon name="check" size={18} color={colors.primary} />
+                      <Icon name="check" size={18} color={colors.onAccent} />
                       <Text style={styles.saveText}>
                         {busy ? 'Saving…' : 'Save'}
                       </Text>
@@ -586,7 +593,7 @@ export function IncomingPaymentPrompt({
   );
 }
 
-const createStyles = (colors: typeof baseColors) =>
+const createStyles = (colors: typeof baseColors & { onAccent: string }) =>
   StyleSheet.create({
     backdrop: {
       flex: 1,
@@ -600,7 +607,7 @@ const createStyles = (colors: typeof baseColors) =>
     sheet: {
       width: '100%',
       maxWidth: 440,
-      borderRadius: 28,
+      borderRadius: 18,
       overflow: 'hidden',
       backgroundColor: colors.primary,
       borderWidth: 1,
@@ -683,7 +690,7 @@ const createStyles = (colors: typeof baseColors) =>
       justifyContent: 'center',
       marginTop: 4,
     },
-    saveText: { color: colors.primary, fontWeight: '600', fontSize: 14 },
+    saveText: { color: colors.onAccent, fontWeight: '600', fontSize: 14 },
     secondary: {
       minHeight: 48,
       borderRadius: 12,

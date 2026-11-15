@@ -14,6 +14,7 @@ import {
   type ViewStyle,
 } from 'react-native';
 import { Icon } from '../components/Icon';
+import { GlassPanel, GlassFinish, glassSurfaceStyle } from './GlassSurface';
 import { useTheme, ui } from './theme';
 import { formatMoney, type Currency } from '../finance/model';
 export function Copy({
@@ -102,7 +103,7 @@ export function Card({
   onPress?: () => void;
   label?: string;
 }) {
-  const { colors: c } = useTheme();
+  const { colors: c, dark } = useTheme();
   const styles = [
     ui.card,
     {
@@ -116,12 +117,19 @@ export function Card({
       accessibilityRole="button"
       accessibilityLabel={label}
       onPress={onPress}
-      style={({ pressed }) => [styles, pressed && { opacity: 0.8 }]}
+      style={({ pressed }) => [
+        styles,
+        glassSurfaceStyle(navy ? c.navy : c.surface, dark || navy),
+        pressed && { opacity: 0.8 },
+      ]}
     >
+      <GlassFinish light={navy ? false : undefined} />
       {children}
     </Pressable>
   ) : (
-    <View style={styles}>{children}</View>
+    <GlassPanel style={styles} light={navy ? false : undefined}>
+      {children}
+    </GlassPanel>
   );
 }
 export function Button({

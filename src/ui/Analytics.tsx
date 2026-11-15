@@ -32,6 +32,7 @@ import {
   Sheet,
 } from './components';
 import { ui, useTheme, type Palette } from './theme';
+import { GlassPanel } from './GlassSurface';
 import { GlassMotionContext, GlassPressable } from './GlassPressable';
 import { useFinance } from './store';
 import { useToday } from './useToday';
@@ -550,7 +551,7 @@ export function Analytics({
               </View>
               {data.expenses.length ? (
                 <>
-                  <View style={s.card} testID="spending-trend-card">
+                  <GlassPanel style={s.card} testID="spending-trend-card">
                     <Copy bold size={17}>
                       Spending over time
                     </Copy>
@@ -666,13 +667,13 @@ export function Analytics({
                         </Pressable>
                       </View>
                     ) : null}
-                  </View>
+                  </GlassPanel>
                   {largest ? (
                     <GlassPressable
                       label={`Explore largest category ${largest.name}`}
                       onPress={() => setDetail({ category: largest.id })}
                       contentStyle={s.insight}
-                      radius={23}
+                      radius={18}
                     >
                       <View style={s.insightIcon}>
                         <Icon name={largest.icon} color={c.ink} size={20} />
@@ -852,7 +853,7 @@ export function Analytics({
                   label="Choose spending month"
                   style={ui.fill}
                   contentStyle={s.periodSelector}
-                  radius={22}
+                  radius={18}
                   onPress={() => setPicker('target')}
                 >
                   <Copy muted size={10}>
@@ -872,7 +873,7 @@ export function Analytics({
                   label="Choose comparison month"
                   style={ui.fill}
                   contentStyle={s.periodSelector}
-                  radius={22}
+                  radius={18}
                   onPress={() => setPicker('baseline')}
                 >
                   <Copy muted size={10}>
@@ -1237,7 +1238,7 @@ const createStyles = (c: Palette) =>
       backgroundColor: c.surface,
       borderColor: c.line,
       borderWidth: 0,
-      borderRadius: 24,
+      borderRadius: 18,
       padding: 18,
       gap: 17,
     },
@@ -1336,7 +1337,7 @@ const createStyles = (c: Palette) =>
     takeaway: {
       backgroundColor: c.surface,
       padding: 16,
-      borderRadius: 21,
+      borderRadius: 18,
       flexDirection: 'row',
       alignItems: 'flex-start',
       gap: 10,

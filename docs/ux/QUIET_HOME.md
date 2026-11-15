@@ -1,4 +1,8 @@
-# Quiet experience — 0.2.7 / build 19
+# Quiet layout and interactions
+
+The layout below was introduced in 0.2.5–0.2.7. Version 0.2.8 retains its
+interactions and replaces the colors and section geometry with the
+[Blue theme](BLUE_THEME.md).
 
 The approved Quiet direction covers Home, Analytics and Settings. Light mode uses warm paper, ink and restrained
 slate surfaces; dark mode follows the same hierarchy in charcoal. Appearance

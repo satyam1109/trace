@@ -18,7 +18,8 @@ import {
 } from './components';
 import { useFinance } from './store';
 import { VendorSettings } from './VendorSettings';
-import { useTheme, ui } from './theme';
+import { palettes, useTheme, ui } from './theme';
+import { GlassPanel } from './GlassSurface';
 import { GlassPressable } from './GlassPressable';
 import { version as appVersion } from '../../package.json';
 const diagnostics: Record<string, string> = {
@@ -464,7 +465,7 @@ export function Settings({
         label="Your profile"
         onPress={() => onNavigate('profile')}
         contentStyle={settingsStyles.profile}
-        radius={24}
+        radius={18}
       >
         <View style={[settingsStyles.avatar, { backgroundColor: c.surface }]}>
           <Copy size={23}>
@@ -565,9 +566,11 @@ function SettingsGroup({
       <Copy muted size={12} style={settingsStyles.groupTitle}>
         {title}
       </Copy>
-      <View style={[settingsStyles.groupBody, { backgroundColor: c.surface }]}>
+      <GlassPanel
+        style={[settingsStyles.groupBody, { backgroundColor: c.surface }]}
+      >
         {children}
-      </View>
+      </GlassPanel>
     </View>
   );
 }
@@ -658,7 +661,11 @@ function AppearanceChoice({
               key={i}
               style={[
                 settingsStyles.previewHalf,
-                { backgroundColor: darkPreview ? '#17191C' : '#FAF9F6' },
+                {
+                  backgroundColor: darkPreview
+                    ? palettes.dark.bg
+                    : palettes.light.bg,
+                },
               ]}
             >
               <View
@@ -666,20 +673,30 @@ function AppearanceChoice({
                   settingsStyles.previewLine,
                   {
                     width: '50%',
-                    backgroundColor: darkPreview ? '#A5A9AF' : '#6E7279',
+                    backgroundColor: darkPreview
+                      ? palettes.dark.muted
+                      : palettes.light.muted,
                   },
                 ]}
               />
               <View
                 style={[
                   settingsStyles.previewTotal,
-                  { backgroundColor: darkPreview ? '#F1F0EC' : '#202329' },
+                  {
+                    backgroundColor: darkPreview
+                      ? palettes.dark.ink
+                      : palettes.light.ink,
+                  },
                 ]}
               />
               <View
                 style={[
                   settingsStyles.previewCard,
-                  { backgroundColor: darkPreview ? '#30343A' : '#E9E8E3' },
+                  {
+                    backgroundColor: darkPreview
+                      ? palettes.dark.surface
+                      : palettes.light.surface,
+                  },
                 ]}
               />
             </View>
@@ -722,7 +739,7 @@ const settingsStyles = StyleSheet.create({
   },
   group: { gap: 10, marginBottom: 8 },
   groupTitle: { paddingHorizontal: 4 },
-  groupBody: { borderRadius: 24, paddingHorizontal: 14, paddingVertical: 3 },
+  groupBody: { borderRadius: 18, paddingHorizontal: 14, paddingVertical: 3 },
   link: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingLeft: 3 },
   linkBody: {
     flex: 1,
@@ -744,7 +761,7 @@ const settingsStyles = StyleSheet.create({
   appearance: {
     flexGrow: 1,
     flexBasis: 100,
-    borderRadius: 20,
+    borderRadius: 18,
     borderWidth: 1.5,
     padding: 10,
     gap: 14,

@@ -25,3 +25,17 @@ export const Path = (props: React.SVGProps<SVGPathElement>) =>
   React.createElement('path', props);
 export const Text = (props: React.SVGProps<SVGTextElement>) =>
   React.createElement('text', props);
+
+export const Defs = (props: React.SVGProps<SVGDefsElement>) =>
+  React.createElement('defs', props);
+export const LinearGradient = (
+  props: React.SVGProps<SVGLinearGradientElement>,
+) => React.createElement('linearGradient', props);
+export const Rect = (props: React.SVGProps<SVGRectElement>) =>
+  React.createElement('rect', props);
+export const Stop = (props: React.SVGProps<SVGStopElement>) =>
+  React.createElement('stop', props);
+
+export const RadialGradient = (
+  props: React.SVGProps<SVGRadialGradientElement>,
+) => React.createElement('radialGradient', props);

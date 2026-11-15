@@ -69,8 +69,9 @@ location and metadata writes preserve each other.
 
 ## Finish and accessibility
 
-The Quiet palette follows the saved light/dark/system preference, with warm paper
-or charcoal, restrained typography and a subtle border. The entire dialog starts
+The blue palette follows the saved light/dark/system preference, with ice-blue
+or ocean-blue frosted surfaces, medium 18 px corners, a reflection and fine border.
+Platform blur has an opaque fallback when unavailable or disabled. The entire dialog starts
 hidden before its first frame, then slides and scales gently into place over
 480ms with settling. Android 12+ cross-window blur is used when the device
 supports and enables it. A listener switches to an opaque surface when blur is

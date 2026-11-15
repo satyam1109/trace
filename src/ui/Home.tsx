@@ -20,6 +20,8 @@ import { GlassPressable } from './GlassPressable';
 import { StackedFunds } from './StackedFunds';
 import { TransactionRow, type HistoryFilter } from './Transactions';
 import { useFinance } from './store';
+import { GlassPanel } from './GlassSurface';
+import { BlueBackdrop } from './BlueBackdrop';
 import { ui, useTheme } from './theme';
 
 export function Home({
@@ -83,8 +85,8 @@ export function Home({
       <GlassPressable
         label="View today's expenses"
         testID="today-spend-card"
-        light={!dark}
-        radius={20}
+        light={false}
+        radius={18}
         onPress={() =>
           onNavigate('history', undefined, {
             type: 'expense',
@@ -92,12 +94,14 @@ export function Home({
             to: localDate(today),
           })
         }
-        contentStyle={styles.hero}
+        backdrop={<BlueBackdrop />}
+        contentStyle={[styles.hero, { backgroundColor: c.heroStart }]}
       >
-        <Copy muted size={13}>
+        <Copy color={c.heroMuted} size={13}>
           Spent today
         </Copy>
         <Amount
+          color={c.heroInk}
           label="Today's expenses"
           value={daily.spent}
           currency={currency}
@@ -107,7 +111,7 @@ export function Home({
           fit
         />
         <View style={styles.heroFooter}>
-          <Copy muted size={12}>
+          <Copy color={c.heroMuted} size={12}>
             {today.toLocaleDateString('en-IN', {
               weekday: 'long',
               day: 'numeric',
@@ -115,10 +119,10 @@ export function Home({
             })}
           </Copy>
           <View style={styles.inline}>
-            <Copy size={12}>
+            <Copy color={c.heroMuted} size={12}>
               {daily.count} {daily.count === 1 ? 'payment' : 'payments'}
             </Copy>
-            <Icon name="arrowUp" size={13} color={c.muted} />
+            <Icon name="arrowUp" size={13} color={c.heroMuted} />
           </View>
         </View>
       </GlassPressable>
@@ -134,9 +138,9 @@ export function Home({
           label="View monthly income"
           testID="monthly-income-card"
           light={!dark}
-          radius={12}
+          radius={18}
           style={ui.fill}
-          contentStyle={styles.metric}
+          contentStyle={[styles.metric, { backgroundColor: c.incomeSurface }]}
           onPress={() =>
             data.incomeRecorded ? onNavigate('income') : onAdd(true)
           }
@@ -170,20 +174,13 @@ export function Home({
               : 'Income not recorded'}
           </Copy>
         </GlassPressable>
-        <View
-          style={[
-            styles.divider,
-            { backgroundColor: c.line },
-            stackMetrics && styles.horizontalDivider,
-          ]}
-        />
         <GlassPressable
           label="View monthly expenses"
           testID="monthly-expense-card"
           light={!dark}
-          radius={12}
+          radius={18}
           style={ui.fill}
-          contentStyle={styles.metric}
+          contentStyle={[styles.metric, { backgroundColor: c.expenseSurface }]}
           onPress={() => onNavigate('history', undefined, { type: 'expense' })}
         >
           <View style={styles.inline}>
@@ -229,8 +226,8 @@ export function Home({
           testID="budget-summary"
           onPress={() => onNavigate('budgets')}
           light={!dark}
-          radius={24}
-          contentStyle={[styles.budget, { backgroundColor: c.surface }]}
+          radius={18}
+          contentStyle={[styles.budget, { backgroundColor: c.budgetSurface }]}
         >
           <View style={styles.spread}>
             <Copy size={13}>Monthly budget</Copy>
@@ -303,7 +300,10 @@ export function Home({
         onManage={() => onNavigate('savings')}
       />
 
-      <View testID="recent-activity-section" style={styles.activity}>
+      <GlassPanel
+        testID="recent-activity-section"
+        style={[styles.activity, { backgroundColor: c.activitySurface }]}
+      >
         <View style={styles.spread}>
           <Copy size={15} style={styles.medium}>
             Recent activity
@@ -365,13 +365,19 @@ export function Home({
           />
           <Icon name="arrow" size={15} color={c.muted} />
         </GlassPressable>
-      </View>
+      </GlassPanel>
     </View>
   );
 }
 const styles = StyleSheet.create({
   dashboard: { gap: 24 },
-  hero: { paddingTop: 24, paddingBottom: 5, gap: 8 },
+  hero: {
+    padding: 20,
+    paddingVertical: 24,
+    gap: 8,
+    borderRadius: 18,
+    overflow: 'hidden',
+  },
   heroFooter: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -392,17 +398,12 @@ const styles = StyleSheet.create({
   metrics: {
     flexDirection: 'row',
     alignItems: 'stretch',
-    gap: 20,
-    borderTopWidth: 1,
-    borderBottomWidth: 1,
-    paddingVertical: 18,
+    gap: 12,
   },
   metricsStack: { flexDirection: 'column' },
-  metric: { gap: 5 },
-  divider: { width: 1 },
-  horizontalDivider: { height: 1, width: '100%' },
+  metric: { flex: 1, gap: 8, padding: 16, borderRadius: 18 },
   incomeArrow: { transform: [{ rotate: '180deg' }] },
-  budget: { padding: 19, borderRadius: 24, gap: 14 },
+  budget: { padding: 19, borderRadius: 18, gap: 14 },
   budgetFigures: {
     flexDirection: 'row',
     alignItems: 'baseline',
@@ -416,7 +417,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     gap: 10,
   },
-  activity: { marginTop: 6 },
+  activity: { marginTop: 6, padding: 16, borderRadius: 18 },
   textAction: {
     minHeight: 44,
     flexDirection: 'row',

@@ -9,21 +9,24 @@ import {
   type ViewStyle,
 } from 'react-native';
 import { glassOverlayStyle } from './glassFeedback';
+import { GlassFinish, glassSurfaceStyle } from './GlassSurface';
 import { useTheme } from './theme';
 
 export const GlassMotionContext = createContext(true);
 /** Frosted press feedback stays behind opaque text; native uses a layered highlight. */
 export function GlassPressable({
   children,
+  backdrop,
   onPress,
   label,
   style,
   contentStyle,
-  radius = 28,
+  radius = 18,
   light,
   testID,
 }: {
   children: React.ReactNode;
+  backdrop?: React.ReactNode;
   onPress: () => void;
   label: string;
   style?: StyleProp<ViewStyle>;
@@ -33,6 +36,8 @@ export function GlassPressable({
   testID?: string;
 }) {
   const { dark } = useTheme();
+  const fill = StyleSheet.flatten(contentStyle)?.backgroundColor;
+  const frosted = typeof fill === 'string' && fill !== 'transparent';
   const lightSurface = light ?? !dark;
   const reducedMotion = useContext(GlassMotionContext);
   const scale = useRef(new Animated.Value(1)).current;
@@ -87,8 +92,15 @@ export function GlassPressable({
           focused.current = false;
           if (!pressed.current) highlight.setValue(0);
         }}
-        style={[styles.surface, { borderRadius: radius }, contentStyle]}
+        style={[
+          styles.surface,
+          { borderRadius: radius },
+          contentStyle,
+          frosted && glassSurfaceStyle(fill as string, !lightSurface),
+        ]}
       >
+        {backdrop}
+        {frosted ? <GlassFinish radius={radius} light={lightSurface} /> : null}
         <Animated.View
           pointerEvents="none"
           testID={testID ? `${testID}-glass` : undefined}

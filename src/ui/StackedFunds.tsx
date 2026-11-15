@@ -108,18 +108,11 @@ export function StackedFunds({
               index === 0
                 ? 0
                 : firstHeight + 12 + (index - 1) * (otherHeight + 12);
-            const backgroundColor =
-              index % 3 === 0
-                ? dark
-                  ? '#262E3B'
-                  : '#E9EDF4'
-                : index % 3 === 1
-                ? dark
-                  ? '#282D2D'
-                  : '#ECEEEA'
-                : dark
-                ? '#332E28'
-                : '#E8E2DB';
+            const backgroundColor = [
+              c.fundSurface,
+              c.fundAltSurface,
+              c.fundThirdSurface,
+            ][index % 3];
             return (
               <Animated.View
                 key={goal.id}
@@ -171,7 +164,7 @@ export function StackedFunds({
                       : onGoal(goal)
                   }
                   light={!dark}
-                  radius={20}
+                  radius={18}
                   style={styles.fill}
                   contentStyle={[styles.card, { backgroundColor }]}
                 >
@@ -284,14 +277,14 @@ const styles = StyleSheet.create({
     left: 0,
     right: 0,
     overflow: 'hidden',
-    borderRadius: 20,
+    borderRadius: 18,
   },
   fill: { flex: 1 },
   card: {
     flex: 1,
     justifyContent: 'flex-start',
     padding: 16,
-    borderRadius: 20,
+    borderRadius: 18,
   },
   cardHeading: {
     flexDirection: 'row',

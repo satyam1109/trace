@@ -1,6 +1,6 @@
 import { test, expect } from '@playwright/test';
 
-test('Quiet appearance follows the saved theme across every Analytics tab and Settings', async ({
+test('Blue appearance follows the saved theme across every Analytics tab and Settings', async ({
   page,
 }) => {
   await page.setViewportSize({ width: 390, height: 844 });
@@ -10,8 +10,8 @@ test('Quiet appearance follows the saved theme across every Analytics tab and Se
   await expect(page.getByText('Make it yours', { exact: true })).toBeVisible();
   await page.getByRole('button', { name: 'Appearance', exact: true }).click();
   for (const [theme, surface] of [
-    ['Light', 'rgb(240, 239, 235)'],
-    ['Dark', 'rgb(37, 40, 45)'],
+    ['Light', 'rgba(216, 232, 246, 0.79)'],
+    ['Dark', 'rgba(23, 61, 94, 0.81)'],
   ]) {
     await page.getByRole('button', { name: theme, exact: true }).click();
     await expect(
