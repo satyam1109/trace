@@ -22,22 +22,9 @@ class SmsReceiver : BroadcastReceiver() {
                     catch (_: Exception) { }
                     finally { pending.finish() }
                 }
-                val id = processed.id
-                if (id != null && repository.locationEnabled) {
-                    // Payment persistence and its prompt happen first. The receiver
-                    // remains alive for a bounded location request, without blocking edits.
-                    try {
-                        PaymentLocation.capture(context, true) { capture ->
-                            try {
-                                repository.executor.execute {
-                                    try { repository.attachLocation(id, capture) }
-                                    catch (_: Exception) { }
-                                    finally { finish() }
-                                }
-                            } catch (_: Exception) { finish() }
-                        }
-                    } catch (_: Exception) { finish() }
-                } else finish()
+                // Receiving an SMS never requests location. It is an explicit,
+                // foreground action in the payment editor only.
+                finish()
             }
         } catch (_: Exception) {
             try { diagnostics.record(receivedAt, "processing_error") }

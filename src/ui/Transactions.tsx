@@ -42,6 +42,7 @@ import { useTheme, ui } from './theme';
 import { GlassPanel } from './GlassSurface';
 import { GlassPressable } from './GlassPressable';
 import { useToday } from './useToday';
+import { LocationAction } from './LocationAction';
 export function TransactionRow({
   item,
   onPress,
@@ -401,7 +402,7 @@ export function TransactionDetails({
         />
         {item.location ? (
           <Setting
-            title="Payment location"
+            title="Saved location"
             subtitle={`${
               item.location.approximate ? 'Approximate · ' : ''
             }${item.location.latitude.toFixed(
@@ -423,13 +424,21 @@ export function TransactionDetails({
             subtitle={
               item.demo
                 ? 'Not collected for sample payments.'
-                : item.locationStatus === 'disabled'
-                ? 'Location capture was off.'
-                : item.locationStatus === 'pending'
-                ? 'Finding a fresh location…'
-                : 'No location was recorded.'
+                : 'No location added.'
             }
           />
+        )}
+        {item.location ? (
+          <Copy muted size={12}>
+            {item.location.source === 'user_request'
+              ? 'Added by you'
+              : 'Recorded near SMS receipt'}{' '}
+            · {dateText(item.location.capturedAt)} ·{' '}
+            {timeText(item.location.capturedAt)}. This may differ from the
+            payment location.
+          </Copy>
+        ) : (
+          <LocationAction item={item} />
         )}
         <Button label="Edit transaction" onPress={onEdit} />
         {item.category === 'lent' ? (

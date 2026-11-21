@@ -82,8 +82,8 @@ android {
         applicationId "com.tracemymoney"
         minSdkVersion rootProject.ext.minSdkVersion
         targetSdkVersion rootProject.ext.targetSdkVersion
-        versionCode 21
-        versionName "0.2.9"
+        versionCode 24
+        versionName "0.3.2"
         testInstrumentationRunner "com.tracemymoney.ledger.LendingVerification"
     }
     testOptions {

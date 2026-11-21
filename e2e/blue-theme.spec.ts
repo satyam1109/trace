@@ -1,6 +1,6 @@
 import { test, expect } from '@playwright/test';
 
-test('Blue surfaces, medium corners and payment popup follow Light and Dark preferences', async ({
+test('Carbon + Cobalt surfaces, medium corners and payment popup follow Light and Dark preferences', async ({
   page,
 }) => {
   await page.setViewportSize({ width: 390, height: 1000 });
@@ -102,16 +102,11 @@ test('Blue surfaces, medium corners and payment popup follow Light and Dark pref
   for (const [theme, income, expense, popup] of [
     [
       'Light',
-      'rgba(215, 234, 247, 0.79)',
-      'rgba(197, 220, 241, 0.79)',
-      'rgba(216, 232, 246, 0.9)',
+      'rgb(255, 255, 255)',
+      'rgb(237, 242, 252)',
+      'rgba(255, 255, 255, 0.9)',
     ],
-    [
-      'Dark',
-      'rgba(23, 66, 97, 0.81)',
-      'rgba(32, 80, 113, 0.81)',
-      'rgba(23, 61, 94, 0.9)',
-    ],
+    ['Dark', 'rgb(30, 36, 47)', 'rgb(32, 41, 54)', 'rgba(30, 36, 47, 0.9)'],
   ]) {
     await page.getByRole('button', { name: 'Settings', exact: true }).click();
     await page.getByRole('button', { name: 'Appearance', exact: true }).click();
@@ -130,14 +125,12 @@ test('Blue surfaces, medium corners and payment popup follow Light and Dark pref
     ]) {
       await expect(card).toHaveCSS('border-radius', '18px');
     }
-    const finish = page.getByTestId(
-      theme === 'Light' ? 'glass-finish-light' : 'glass-finish-dark',
-    );
+    const finish = page.getByTestId('surface-finish');
     await expect(finish.first()).toBeVisible();
     await expect(page.getByTestId('glass-bottom-navigation')).toBeVisible();
     await expect(incomeCard).toHaveCSS('opacity', '1');
     await page.screenshot({
-      path: `artifacts/blue-glass/home-${theme.toLowerCase()}.png`,
+      path: `artifacts/carbon-cobalt/home-${theme.toLowerCase()}.png`,
     });
     await page
       .getByRole('button', { name: 'Expand savings funds', exact: true })
@@ -146,7 +139,7 @@ test('Blue surfaces, medium corners and payment popup follow Light and Dark pref
       page.getByRole('button', { name: 'Open Holiday fund goal', exact: true }),
     ).toBeVisible();
     await page.screenshot({
-      path: `artifacts/blue-glass/funds-${theme.toLowerCase()}.png`,
+      path: `artifacts/carbon-cobalt/funds-${theme.toLowerCase()}.png`,
     });
     await page
       .getByRole('button', { name: 'Savings goals', exact: true })
@@ -167,7 +160,7 @@ test('Blue surfaces, medium corners and payment popup follow Light and Dark pref
       '18px',
     );
     await page.screenshot({
-      path: `artifacts/blue-glass/popup-${theme.toLowerCase()}.png`,
+      path: `artifacts/carbon-cobalt/popup-${theme.toLowerCase()}.png`,
     });
     await page.clock.runFor(5500);
     await expect(page.getByTestId('incoming-payment-popup')).not.toBeVisible();
@@ -187,19 +180,57 @@ test('Blue surfaces, medium corners and payment popup follow Light and Dark pref
   await cdp.send('Emulation.setEmulatedMedia', {
     features: [{ name: 'prefers-reduced-transparency', value: 'reduce' }],
   });
+  await page.getByRole('button', { name: 'Settings', exact: true }).click();
+  await page
+    .getByRole('button', { name: 'Payment detection', exact: true })
+    .click();
+  await page
+    .getByRole('button', { name: 'Preview payment popup', exact: true })
+    .click();
   await expect(page.getByTestId('glass-finish-dark').first()).toHaveCSS(
     'background-color',
-    'rgb(23, 61, 94)',
+    'rgb(30, 36, 47)',
   );
   await expect(page.getByTestId('glass-finish-dark').first()).toHaveCSS(
     'backdrop-filter',
     'none',
   );
   await page.screenshot({
-    path: 'artifacts/blue-glass/reduced-transparency.png',
+    path: 'artifacts/carbon-cobalt/reduced-transparency.png',
   });
+  await page.clock.runFor(5500);
+  await page.getByRole('button', { name: 'Home', exact: true }).click();
   await page.setViewportSize({ width: 320, height: 740 });
+  await expect(page.getByTestId('silver-hero-art')).toHaveCount(0);
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(
     320,
+  );
+});
+
+test('a new ledger starts in Carbon dark while preserving explicit appearance choices', async ({
+  page,
+}) => {
+  await page.emulateMedia({ colorScheme: 'light', reducedMotion: 'reduce' });
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto('/');
+  await expect(page.getByTestId('monthly-income-card')).toHaveCSS(
+    'background-color',
+    'rgb(30, 36, 47)',
+  );
+  await expect(page.getByTestId('silver-hero-art')).toBeVisible();
+  await page.getByRole('button', { name: 'Hide amounts', exact: true }).click();
+  await expect(page.getByTestId('silver-hero-art')).toHaveCount(0);
+  await expect(page.getByLabel("Today's expenses", { exact: true })).toHaveText(
+    '••••',
+  );
+  await page.getByRole('button', { name: 'Settings', exact: true }).click();
+  await page.getByRole('button', { name: 'Appearance', exact: true }).click();
+  await page
+    .getByRole('button', { name: 'System default', exact: true })
+    .click();
+  await page.reload();
+  await expect(page.getByTestId('monthly-income-card')).toHaveCSS(
+    'background-color',
+    'rgb(255, 255, 255)',
   );
 });

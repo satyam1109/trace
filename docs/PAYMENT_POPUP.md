@@ -1,8 +1,26 @@
-# Payment popup — 0.2.5 build 17
+# Payment popup — 0.3.2 build 24
 
 A supported debit is saved to the encrypted ledger before attempting any popup.
 There is no required form. This remains true with popup permission denied,
 notifications disabled, no category selected or no remarks entered.
+
+## Automatic popup control
+
+Settings → Payment detection → **Show payment popups** controls automatic cards
+independently of SMS capture and notification permission. The preference is stored
+in the encrypted preferences document. Existing installs without the new setting
+default to on; choosing off persists across restarts. No database-schema migration
+or new permission is required.
+
+Off prevents the automatic native activity from launching, while the saved record
+and private notification fallback remain available. The native card rechecks the
+preference before rendering to reject a queued automatic launch. Explicit
+notification taps and the **Preview payment popup** action remain available.
+App lock still takes precedence over reviewing payment details. Toggling popups
+does not delete entries or change detection, location or budget-alert preferences.
+
+Settings → **Privacy policy** is readable offline and is also linked from the SMS
+consent sheet before permission is requested.
 
 ## Compact first
 
@@ -69,8 +87,9 @@ location and metadata writes preserve each other.
 
 ## Finish and accessibility
 
-The blue palette follows the saved light/dark/system preference, with ice-blue
-or ocean-blue frosted surfaces, medium 18 px corners, a reflection and fine border.
+The Carbon + Cobalt palette follows the saved light/dark/system preference,
+with porcelain or charcoal surfaces, cobalt accents, medium 18 px corners and a fine border.
+The prompt keeps its frosted overlay; ordinary app sections are matte.
 Platform blur has an opaque fallback when unavailable or disabled. The entire dialog starts
 hidden before its first frame, then slides and scales gently into place over
 480ms with settling. Android 12+ cross-window blur is used when the device
@@ -114,3 +133,15 @@ establish physical-device reliability. Update a phone with
 ## Remembered vendor categories (build 15)
 
 The popup remains visible for repeat vendors. A remembered expense category is assigned before persistence, displayed in the compact summary and preselected in the expanded picker. Explicit category choices upsert vendor memory; passive saves and remarks do not. See [vendor memory](VENDOR_MEMORY.md) for storage, matching and deletion behaviour.
+
+## Optional location on user request
+
+The expanded card offers **Add current location**. It requests approximate foreground
+permission after the tap, pauses the countdown during the Android permission
+dialog and bounded lookup, then gives ten idle seconds to finish editing.
+The payment is already saved even if permission is denied or no fix is available.
+An unfinished request is cancelled when the card pauses/closes. The SMS receiver
+never accesses location. New coordinates use `source=user_request` with their
+own capture timestamp; existing recorded locations remain unchanged. Background
+and precise-location permissions are removed. The same optional action is available
+in transaction details. Sample payments do not collect location.

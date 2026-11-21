@@ -1,10 +1,12 @@
 {
   "name": "TraceMyMoney",
-  "version": "0.2.9",
+  "version": "0.3.2",
   "private": true,
   "scripts": {
     "generate:banks": "node scripts/generate-bank-registry.cjs",
-    "pretest": "node scripts/generate-bank-registry.cjs --check",
+    "generate:privacy": "node scripts/generate-privacy-policy.cjs",
+    "check:privacy": "node scripts/generate-privacy-policy.cjs --check",
+    "pretest": "node scripts/generate-bank-registry.cjs --check && node scripts/generate-privacy-policy.cjs --check",
     "android": "bash scripts/android.sh",
     "ios": "react-native run-ios",
     "lint": "eslint .",

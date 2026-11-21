@@ -43,6 +43,8 @@ class LendingVerification : Instrumentation() {
                 FinanceUiVerification.run(this, repository) { value, name -> expect(value, name) }
             } else if (phase.startsWith("finance-")) {
                 PlanningVerification.run(this, phase, repository) { value, name -> expect(value, name) }
+            } else if (phase == "popup-controls") {
+                PopupControlsVerification(this, repository) { value, name -> expect(value, name) }.run()
             } else if (phase == "popup-task") {
                 PopupTaskVerification(this, repository) { value, name -> expect(value, name) }.run()
             } else if (phase.startsWith("popup-")) {

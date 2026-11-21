@@ -15,7 +15,7 @@ import {
 } from 'react-native';
 import { Icon } from '../components/Icon';
 import { GlassPanel, GlassFinish, glassSurfaceStyle } from './GlassSurface';
-import { useTheme, ui } from './theme';
+import { useTheme, ui, fonts } from './theme';
 import { formatMoney, type Currency } from '../finance/model';
 export function Copy({
   children,
@@ -24,6 +24,8 @@ export function Copy({
   size = 15,
   color,
   style,
+  selectable,
+  accessibilityRole,
 }: {
   children: React.ReactNode;
   muted?: boolean;
@@ -31,10 +33,14 @@ export function Copy({
   size?: number;
   color?: string;
   style?: StyleProp<import('react-native').TextStyle>;
+  selectable?: boolean;
+  accessibilityRole?: import('react-native').TextProps['accessibilityRole'];
 }) {
   const { colors: c } = useTheme();
   return (
     <Text
+      selectable={selectable}
+      accessibilityRole={accessibilityRole}
       style={[
         ui.text,
         {
@@ -77,6 +83,7 @@ export function Amount({
       adjustsFontSizeToFit={fit}
       minimumFontScale={0.5}
       style={{
+        fontFamily: size >= 30 ? fonts.display : undefined,
         fontSize: size,
         lineHeight: Math.ceil(size * 1.25),
         fontWeight: weight,
@@ -166,6 +173,15 @@ export function Button({
             ? c.subtle
             : c.gold,
           opacity: disabled ? 0.5 : pressed ? 0.75 : 1,
+          ...(!secondary && !danger
+            ? {
+                opacity: disabled ? 0.5 : 1,
+                borderWidth: 1,
+                borderColor: c.gold,
+                boxShadow: pressed ? '0 1px 0 #4F6289' : '0 3px 0 #4F6289',
+                transform: [{ translateY: pressed ? 2 : 0 }],
+              }
+            : {}),
         },
         style,
       ]}
@@ -419,13 +435,11 @@ export function Setting({
   const { colors: c } = useTheme();
   return (
     <Pressable
+      accessible={toggle === undefined}
       accessibilityRole={
         toggle !== undefined ? 'none' : onPress ? 'button' : 'text'
       }
-      accessibilityLabel={title}
-      accessibilityState={
-        toggle === undefined ? undefined : { checked: toggle }
-      }
+      accessibilityLabel={toggle === undefined ? title : undefined}
       onPress={toggle === undefined ? onPress : undefined}
       disabled={!onPress}
       style={[ui.setting, { borderColor: c.line }]}
@@ -446,6 +460,7 @@ export function Setting({
       {toggle !== undefined ? (
         <Switch
           accessibilityLabel={title}
+          accessibilityHint={subtitle}
           value={toggle}
           onValueChange={onPress}
           thumbColor="#FFFFFF"

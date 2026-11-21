@@ -5,9 +5,23 @@ import android.net.Uri
 import android.provider.Settings
 import com.facebook.react.bridge.Promise
 import com.facebook.react.bridge.ReactApplicationContext
+import com.facebook.react.bridge.LifecycleEventListener
+import com.facebook.react.common.LifecycleState
+import android.os.CancellationSignal
 
-class MoneyLedgerModule(context: ReactApplicationContext) : NativeMoneyLedgerSpec(context) {
+class MoneyLedgerModule(context: ReactApplicationContext) : NativeMoneyLedgerSpec(context), LifecycleEventListener {
     private val repository = LedgerRepository.get(context)
+    private var locationRequest: CancellationSignal? = null
+    private val locationGeneration = java.util.concurrent.atomic.AtomicInteger()
+    init { context.addLifecycleEventListener(this) }
+    override fun onHostResume() = Unit
+    override fun onHostPause() { locationGeneration.incrementAndGet(); locationRequest?.cancel(); locationRequest = null }
+    override fun onHostDestroy() { onHostPause() }
+    override fun invalidate() {
+        onHostPause()
+        reactApplicationContext.removeLifecycleEventListener(this)
+        super.invalidate()
+    }
     override fun getName() = NAME
 
     private fun run(promise: Promise, action: () -> Any?) {
@@ -78,8 +92,37 @@ class MoneyLedgerModule(context: ReactApplicationContext) : NativeMoneyLedgerSpe
     override fun setDetectionEnabled(enabled: Boolean, promise: Promise) = run(promise) {
         repository.detectionEnabled = enabled; null
     }
-    override fun setLocationEnabled(enabled: Boolean, promise: Promise) = run(promise) {
-        repository.locationEnabled = enabled; null
+    override fun captureLocation(id: String, promise: Promise) {
+        val generation = locationGeneration.incrementAndGet()
+        repository.executor.execute {
+            val record = try { repository.find(id) } catch (_: Exception) { null }
+            if (record == null || record.optBoolean("demo")) {
+                promise.reject("LOCATION_ERROR", "Choose a real saved transaction to add location.")
+                return@execute
+            }
+            val activity = reactApplicationContext.getCurrentActivity()
+            if (activity == null) { promise.reject("LOCATION_ERROR", "Open Trace to add location."); return@execute }
+            activity.runOnUiThread {
+                if (generation != locationGeneration.get()) {
+                    promise.resolve(org.json.JSONObject().put("status", "cancelled").put("location", org.json.JSONObject.NULL).toString())
+                    return@runOnUiThread
+                }
+                if (locationRequest != null) { promise.reject("LOCATION_BUSY", "A location request is already in progress."); return@runOnUiThread }
+                locationRequest = PaymentLocation.capture(activity, { reactApplicationContext.lifecycleState == LifecycleState.RESUMED }) { capture ->
+                    if (generation == locationGeneration.get()) locationRequest = null
+                    run(promise) {
+                        if (generation != locationGeneration.get()) return@run org.json.JSONObject().put("status", "cancelled").put("location", org.json.JSONObject.NULL).toString()
+                        repository.attachLocation(id, capture)
+                        org.json.JSONObject().put("status", capture.status)
+                            .put("location", repository.find(id)?.optJSONObject("location") ?: org.json.JSONObject.NULL).toString()
+                    }
+                }
+            }
+        }
+    }
+    override fun cancelLocation(promise: Promise) {
+        locationGeneration.incrementAndGet()
+        reactApplicationContext.runOnUiQueueThread { locationRequest?.cancel(); locationRequest = null; promise.resolve(null) }
     }
     override fun openLocationPermissionSettings(promise: Promise) = openSettings(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, true, promise)
     override fun openDeviceLocationSettings(promise: Promise) = openSettings(Settings.ACTION_LOCATION_SOURCE_SETTINGS, false, promise)

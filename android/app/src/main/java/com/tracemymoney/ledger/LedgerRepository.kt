@@ -25,9 +25,6 @@ class LedgerRepository private constructor(private val context: Context) {
     var detectionEnabled: Boolean
         get() = prefs.getBoolean("detectionEnabled", false)
         set(value) { prefs.edit().putBoolean("detectionEnabled", value).apply() }
-    var locationEnabled: Boolean
-        get() = prefs.getBoolean("locationEnabled", false)
-        set(value) { check(prefs.edit().putBoolean("locationEnabled", value).commit()) { "Could not save location preference" } }
 
     private val expenseCategories = setOf("uncategorised", "food", "clothes", "groceries", "travel", "bills", "health", "entertainment", "other")
 
@@ -44,6 +41,7 @@ class LedgerRepository private constructor(private val context: Context) {
         if (!validCategory(optString("expenseCategory"))) put("expenseCategory", "uncategorised")
         if (!has("remarks") || isNull("remarks")) put("remarks", "")
         if (!has("locationStatus")) put("locationStatus", if (optBoolean("demo")) "sample" else "not_recorded")
+        if (isNull("location") && optString("locationStatus") == "pending") put("locationStatus", "not_requested")
     }
 
     fun ingest(sender: String, body: String, receivedAt: Long, demo: Boolean): JSONObject {
@@ -71,7 +69,7 @@ class LedgerRepository private constructor(private val context: Context) {
             .put("reference", payment.reference).put("receivedAt", receivedAt)
             .put("transactionAt", JSONObject.NULL).put("autoSaveAt", receivedAt + 5_000)
             .put("confirmed", false).put("demo", demo).put("location", JSONObject.NULL)
-            .put("locationStatus", if (demo) "sample" else if (locationEnabled) "pending" else "disabled")
+            .put("locationStatus", if (demo) "sample" else "not_requested")
         val stored = StoredTransaction().apply {
             this.id = id; this.receivedAt = receivedAt; this.demo = demo
             payload = cipher.encrypt(id, transaction.toString())
@@ -139,16 +137,16 @@ class LedgerRepository private constructor(private val context: Context) {
 
     fun attachLocation(id: String, capture: PaymentLocation.Capture) {
         val transaction = find(id) ?: return // A late callback must never recreate a discarded record.
-        if (transaction.optBoolean("demo") || transaction.optString("source") == "manual" || !transaction.isNull("location")) return
-        val allowed = locationEnabled && PaymentLocation.foregroundGranted(context) && PaymentLocation.backgroundGranted(context)
+        if (transaction.optBoolean("demo") || !transaction.isNull("location")) return
+        val allowed = PaymentLocation.foregroundGranted(context)
         val location = if (allowed) capture.location?.let { JSONObject(it.toString()) } else null
-        if (location != null && !PaymentLocation.preciseGranted(context)) {
+        if (location != null) {
             location.put("latitude", kotlin.math.round(location.getDouble("latitude") * 100) / 100)
                 .put("longitude", kotlin.math.round(location.getDouble("longitude") * 100) / 100)
                 .put("accuracyMeters", maxOf(1500.0, location.getDouble("accuracyMeters"))).put("approximate", true)
         }
         transaction.put("location", location ?: JSONObject.NULL)
-            .put("locationStatus", if (!locationEnabled) "disabled" else if (!allowed) "permission_required" else capture.status)
+            .put("locationStatus", if (!allowed) "permission_required" else capture.status)
         db.transactions().update(id, cipher.encrypt(id, transaction.toString()))
     }
 
@@ -184,9 +182,7 @@ class LedgerRepository private constructor(private val context: Context) {
             .put("notificationsGranted", Build.VERSION.SDK_INT < 33 || ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED)
             .put("overlayGranted", Settings.canDrawOverlays(context))
             .put("nativeAvailable", true)
-            .put("locationEnabled", locationEnabled)
             .put("locationForegroundGranted", PaymentLocation.foregroundGranted(context))
-            .put("locationBackgroundGranted", PaymentLocation.backgroundGranted(context))
             .put("locationServicesEnabled", PaymentLocation.servicesEnabled(context))
             .put("smsDiagnostics", SmsDiagnostics(context).snapshot())
     }
@@ -200,6 +196,7 @@ class LedgerRepository private constructor(private val context: Context) {
     fun planning(demo: Boolean) = readDocument(if (demo) "finance.demo" else "finance.live")
     fun preferences() = readDocument("preferences")
     fun savePreferences(value: JSONObject) {
+        require(!value.has("paymentPopups") || value.get("paymentPopups") is Boolean) { "Unsupported popup preference" }
         require(value.optString("theme") in setOf("system", "light", "dark")) { "Unsupported theme" }
         require(value.optString("currency") in setOf("INR", "USD", "EUR", "GBP")) { "Unsupported currency" }
         require(value.optString("name").length <= 60) { "Name is too long" }

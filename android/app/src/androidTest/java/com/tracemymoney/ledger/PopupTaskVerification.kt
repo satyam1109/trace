@@ -59,7 +59,9 @@ class PopupTaskVerification(
                     }
                     PaymentNotifications.show(test.targetContext, id)
                     if (tapNotification) {
-                        val alert = test.targetContext.getSystemService(NotificationManager::class.java).activeNotifications.first { it.id == id.hashCode() }
+                        val notifications = test.targetContext.getSystemService(NotificationManager::class.java)
+                        check(until { notifications.activeNotifications.any { it.id == id.hashCode() } }) { "Private payment notification did not become available" }
+                        val alert = notifications.activeNotifications.first { it.id == id.hashCode() }
                         shell("appops set com.tracemymoney SYSTEM_ALERT_WINDOW allow")
                         test.runOnMainSync { alert.notification.contentIntent.send() }
                     }

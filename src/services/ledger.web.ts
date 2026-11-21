@@ -284,9 +284,7 @@ export const ledger = {
       notificationsGranted: false,
       overlayGranted: false,
       nativeAvailable: false,
-      locationEnabled: false,
       locationForegroundGranted: false,
-      locationBackgroundGranted: false,
       locationServicesEnabled: false,
       smsDiagnostics: null,
     };
@@ -376,9 +374,12 @@ export const ledger = {
   async requestLocationPermission() {
     return false;
   },
-  async setLocationEnabled(_enabled: boolean) {
+  async captureLocation(
+    _id: string,
+  ): Promise<{ status: string; location: Transaction['location'] }> {
     throw new Error('Location capture is available in the Android app.');
   },
+  async cancelLocation() {},
   async openLocationPermissionSettings() {
     throw new Error('Location settings require the Android app.');
   },

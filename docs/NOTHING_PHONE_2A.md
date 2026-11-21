@@ -147,13 +147,12 @@ installation remains pending.
 
 The latest APK is build 11. The payment popup now starts as a compact animated bottom card. Swipe up or tap it to reveal optional Remarks, Category and Save. Swipe down to collapse, or tap outside to dismiss while keeping the payment. Glass-style blur follows Android support, with an opaque fallback. As before, it closes after five seconds untouched or ten seconds after the most recent edit. Opening the category list pauses the countdown. It adds the centre **+ Create** button for cash or missed payments, plus the reported HDFC card merchant format. Manual entries do not need SMS or location permissions. It adds **Remarks** below Recipient and replaces the category selector with
 a dropdown including Food, Clothes, Groceries, Travel, Other and Lent money.
-It also adds optional location capture for newly detected debits. Open
-**Privacy & settings → Payment location → Enable location capture**. Allow
-foreground location, then use **Location permission settings → Permissions →
-Location → Allow all the time** for capture while Trace is closed. Turn on the
-phone's Location setting too. Approximate access works. A fresh location may be
-unavailable; the debit is still saved. This labels location near SMS receipt,
-which can differ from the payment place when a message is delayed. See
+In build 24, location is an explicit action: expand the popup or open transaction
+details and tap **Add current location**. Allow approximate location while using
+Trace if asked. Background and precise access are not requested, and SMS arrival
+does not start a location lookup. Turn on the phone's Location setting too. An
+unavailable fix or declined permission leaves the payment saved. The capture time
+is shown because a location added later may differ from the payment place. See
 [remarks, categories and location setup](DETAILS_AND_LOCATION.md).
 
 In **Privacy & settings → SMS receiver status**, the new version shows a checked

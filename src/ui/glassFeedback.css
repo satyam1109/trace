@@ -9,11 +9,11 @@
   [data-testid='glass-finish-light'] {
     backdrop-filter: none;
     -webkit-backdrop-filter: none;
-    background-color: #d8e8f6;
+    background-color: #ffffff;
   }
   [data-testid='glass-finish-dark'] {
     backdrop-filter: none;
     -webkit-backdrop-filter: none;
-    background-color: #173d5e;
+    background-color: #1e242f;
   }
 }

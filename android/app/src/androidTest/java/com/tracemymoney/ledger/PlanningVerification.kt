@@ -15,8 +15,8 @@ object PlanningVerification {
         fun defaults() = JSONObject().put("theme", "system").put("currency", "INR").put("name", "").put("alerts", true).put("thresholds", JSONArray(listOf(70,90,100))).put("appLock", false)
         fun record(amount: String, category: String, expense: String = "food"): JSONObject = repo.createManual(JSONObject().put("amount", amount).put("method", "CASH").put("recipient", "Synthetic finance check").put("category", category).put("expenseCategory", expense).put("remarks", "Synthetic only").put("occurredAt", System.currentTimeMillis() - 5000).put("demo", true).put("currency", "INR"))
         if (phase == "finance-environment") {
-            repo.detectionEnabled = true; repo.locationEnabled = false
-            expect(repo.detectionEnabled && !repo.locationEnabled, "Synthetic test environment enables SMS capture with location off")
+            repo.detectionEnabled = true
+            expect(repo.detectionEnabled, "Synthetic test environment enables SMS capture; location is a separate foreground action")
         } else if (phase == "finance-prepare") {
             check(!prefs.contains("ids")) { "Finish the previous planning verification first" }
             val original = repo.planning(true).takeIf { it.optInt("version") == 1 } ?: empty()

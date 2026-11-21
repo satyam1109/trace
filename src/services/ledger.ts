@@ -74,9 +74,7 @@ export const ledger = {
         overlayGranted: false,
         notificationsGranted: false,
         nativeAvailable: false,
-        locationEnabled: false,
         locationForegroundGranted: false,
-        locationBackgroundGranted: false,
         locationServicesEnabled: false,
         smsDiagnostics: null,
       };
@@ -121,8 +119,15 @@ export const ledger = {
   async openOverlaySettings() {
     await NativeLedger?.openOverlaySettings();
   },
-  async setLocationEnabled(enabled: boolean) {
-    await NativeLedger?.setLocationEnabled(enabled);
+  async captureLocation(
+    id: string,
+  ): Promise<{ status: string; location: Transaction['location'] }> {
+    if (!NativeLedger)
+      throw Error('Location capture is available in the Android app.');
+    return JSON.parse(await NativeLedger.captureLocation(id));
+  },
+  async cancelLocation() {
+    await NativeLedger?.cancelLocation();
   },
   async openLocationPermissionSettings() {
     await NativeLedger?.openLocationPermissionSettings();
@@ -132,15 +137,10 @@ export const ledger = {
   },
   async requestLocationPermission(): Promise<boolean> {
     if (Platform.OS !== 'android' || !NativeLedger) return false;
-    const permissions = await PermissionsAndroid.requestMultiple([
-      PermissionsAndroid.PERMISSIONS.ACCESS_COARSE_LOCATION,
-      PermissionsAndroid.PERMISSIONS.ACCESS_FINE_LOCATION,
-    ]);
     return (
-      permissions[PermissionsAndroid.PERMISSIONS.ACCESS_COARSE_LOCATION] ===
-        PermissionsAndroid.RESULTS.GRANTED ||
-      permissions[PermissionsAndroid.PERMISSIONS.ACCESS_FINE_LOCATION] ===
-        PermissionsAndroid.RESULTS.GRANTED
+      (await PermissionsAndroid.request(
+        PermissionsAndroid.PERMISSIONS.ACCESS_COARSE_LOCATION,
+      )) === PermissionsAndroid.RESULTS.GRANTED
     );
   },
   async requestPermissions(): Promise<boolean> {

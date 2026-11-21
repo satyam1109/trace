@@ -19,7 +19,7 @@ import { isBrowser, ledger } from '../services/ledger';
 import type { Transaction, TransactionCategory } from '../types';
 import { monthKey, monthLabel } from '../finance/model';
 import { FinanceProvider, useFinance } from './store';
-import { Theme, ui, useTheme } from './theme';
+import { Theme, ui, useTheme, fonts } from './theme';
 import { BlueAmbience } from './BlueBackdrop';
 import { GlassPanel } from './GlassSurface';
 import { GlassMotionContext } from './GlassPressable';
@@ -53,8 +53,10 @@ const settingsScreens = [
   'detection',
   'location',
   'data',
+  'privacy',
 ];
 const titles: Record<string, string> = {
+  privacy: 'Privacy policy',
   home: 'trace.',
   history: 'History',
   analytics: 'Analytics',
@@ -318,6 +320,7 @@ function WorkspaceContent() {
           ) : null}
           <Text
             style={{
+              fontFamily: homeScreen ? undefined : fonts.display,
               fontSize: homeScreen ? 32 : 25,
               lineHeight: 38,
               fontWeight: homeScreen ? '600' : '500',

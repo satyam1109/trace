@@ -4,26 +4,26 @@ import Svg, { Defs, LinearGradient, Rect, Stop } from './Svg';
 import { useTheme } from './theme';
 import { glassBackdropStyle } from './glassFeedback';
 
-/** Tint the surface, never its content. Native keeps an inexpensive layered finish. */
+/** Solid Carbon surfaces retain subtle depth without tinting or blurring their text. */
 export function glassSurfaceStyle(color: string, dark: boolean): ViewStyle {
   return {
-    backgroundColor: /^#[0-9a-f]{6}$/i.test(color)
-      ? `${color}${dark ? 'CF' : 'C9'}`
-      : color,
+    backgroundColor: color,
     borderWidth: 1,
-    borderColor: dark ? '#BDDFFF30' : '#FFFFFFB8',
-    borderTopColor: dark ? '#D9EEFF66' : '#FFFFFFF0',
-    borderBottomColor: dark ? '#81AFD92B' : '#8FB8DB55',
-    boxShadow: dark ? '0 7px 20px #0316282B' : '0 6px 18px #2B5D8B12',
+    borderColor: dark ? '#384458' : '#CCD4E4',
+    borderTopColor: dark ? '#46536A' : '#FFFFFF',
+    borderBottomColor: dark ? '#283243' : '#D6DDED',
+    boxShadow: dark ? '0 3px 10px #05091324' : '0 3px 12px #1A2D5710',
   };
 }
 
 export function GlassFinish({
   radius = 18,
   light,
+  frosted = false,
 }: {
   radius?: number;
   light?: boolean;
+  frosted?: boolean;
 }) {
   const { dark } = useTheme();
   const isLight = light ?? !dark;
@@ -34,7 +34,13 @@ export function GlassFinish({
       aria-hidden
       accessibilityElementsHidden
       importantForAccessibility="no-hide-descendants"
-      testID={isLight ? 'glass-finish-light' : 'glass-finish-dark'}
+      testID={
+        frosted
+          ? isLight
+            ? 'glass-finish-light'
+            : 'glass-finish-dark'
+          : 'surface-finish'
+      }
       style={[
         StyleSheet.absoluteFill,
         glassBackdropStyle,
@@ -47,17 +53,19 @@ export function GlassFinish({
             <Stop
               offset="0"
               stopColor="#FFFFFF"
-              stopOpacity={isLight ? 0.3 : 0.09}
+              stopOpacity={
+                frosted ? (isLight ? 0.3 : 0.09) : isLight ? 0.045 : 0.025
+              }
             />
             <Stop
               offset="0.46"
               stopColor="#FFFFFF"
-              stopOpacity={isLight ? 0.05 : 0.015}
+              stopOpacity={frosted ? 0.025 : 0}
             />
             <Stop
               offset="1"
-              stopColor="#8CC8FF"
-              stopOpacity={isLight ? 0.035 : 0.025}
+              stopColor="#ACC2FF"
+              stopOpacity={frosted ? 0.025 : 0}
             />
           </LinearGradient>
         </Defs>

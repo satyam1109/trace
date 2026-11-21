@@ -1,0 +1,11 @@
+<resources>
+    <!-- These navigation-bar icon attributes were introduced in Android 8.1. -->
+    <style name="AppTheme" parent="AppThemeBase">
+        <item name="android:windowLightNavigationBar">true</item>
+    </style>
+
+    <style name="PaymentPromptThemeApi27" parent="PaymentPromptThemeBase">
+        <item name="android:windowLightNavigationBar">false</item>
+    </style>
+    <style name="PaymentPromptTheme" parent="PaymentPromptThemeApi27" />
+</resources>

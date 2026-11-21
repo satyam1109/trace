@@ -24,6 +24,7 @@ import {
   type ExpenseCategory,
 } from '../categories';
 import { isBrowser, ledger } from '../services/ledger';
+import { LocationAction } from '../ui/LocationAction';
 import { colors as baseColors } from '../theme';
 import { useTheme } from '../ui/theme';
 import { GlassFinish, glassSurfaceStyle } from '../ui/GlassSurface';
@@ -79,6 +80,7 @@ export function IncomingPaymentPrompt({
   const [categoryOpen, setCategoryOpen] = useState(false);
   const [confirmDiscard, setConfirmDiscard] = useState(false);
   const [gestureActive, setGestureActive] = useState(false);
+  const [locationBusy, setLocationBusy] = useState(false);
   const [deadline, setDeadline] = useState(() => Date.now() + 5000);
   const [now, setNow] = useState(Date.now());
   const [busy, setBusy] = useState(false);
@@ -215,7 +217,14 @@ export function IncomingPaymentPrompt({
     expand,
   ]);
   useEffect(() => {
-    if (busy || categoryOpen || confirmDiscard || gestureActive || error)
+    if (
+      busy ||
+      categoryOpen ||
+      confirmDiscard ||
+      gestureActive ||
+      locationBusy ||
+      error
+    )
       return;
     const timer = setInterval(() => {
       const tick = Date.now();
@@ -229,6 +238,7 @@ export function IncomingPaymentPrompt({
     categoryOpen,
     confirmDiscard,
     gestureActive,
+    locationBusy,
     error,
     save,
   ]);
@@ -334,7 +344,7 @@ export function IncomingPaymentPrompt({
             },
           ]}
         >
-          <GlassFinish />
+          <GlassFinish frosted />
           <ScrollView keyboardShouldPersistTaps="handled" bounces={false}>
             <View {...pan.panHandlers}>
               <Pressable
@@ -456,6 +466,11 @@ export function IncomingPaymentPrompt({
                       placeholder="Add a note"
                       placeholderTextColor={colors.onPrimaryMuted}
                       style={styles.input}
+                    />
+                    <LocationAction
+                      item={payment}
+                      onInteraction={interact}
+                      onBusyChange={setLocationBusy}
                     />
                     <Text style={styles.label}>Category (optional)</Text>
                     <Text style={styles.helper}>

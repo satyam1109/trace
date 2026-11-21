@@ -27,7 +27,9 @@ object PaymentNotifications {
                 lockscreenVisibility = android.app.Notification.VISIBILITY_SECRET
             })
         }
-        val locked = LedgerRepository.get(context).preferences().optBoolean("appLock", false)
+        val preferences = LedgerRepository.get(context).preferences()
+        val locked = preferences.optBoolean("appLock", false)
+        val popupsEnabled = preferences.optBoolean("paymentPopups", true)
         val intent = if (locked) Intent(context, MainActivity::class.java) else PaymentPromptActivity.launchIntent(context, id)
         val pending = PendingIntent.getActivity(context, id.hashCode(), Intent(intent).putExtra("userInitiated", true),
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
@@ -43,7 +45,7 @@ object PaymentNotifications {
                 .setPriority(NotificationCompat.PRIORITY_HIGH)
                 .setContentIntent(pending).setAutoCancel(true).build())
         }
-        if (!locked && Settings.canDrawOverlays(context) && !context.getSystemService(android.app.KeyguardManager::class.java).isKeyguardLocked) {
+        if (popupsEnabled && !locked && Settings.canDrawOverlays(context) && !context.getSystemService(android.app.KeyguardManager::class.java).isKeyguardLocked) {
             Handler(Looper.getMainLooper()).post {
                 try { context.startActivity(intent) }
                 catch (_: Exception) { /* Notification and saved record remain available. */ }

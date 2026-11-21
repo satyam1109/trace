@@ -18,6 +18,7 @@ export function BlueBackdrop() {
         <Defs>
           <LinearGradient id={gradientId} x1="0%" y1="10%" x2="100%" y2="100%">
             <Stop offset="0" stopColor={c.heroStart} />
+            <Stop offset="0.55" stopColor={c.heroMiddle} />
             <Stop offset="1" stopColor={c.heroEnd} />
           </LinearGradient>
         </Defs>
@@ -48,12 +49,12 @@ export function BlueAmbience() {
           <RadialGradient id={glow} cx="100%" cy="20%" rx="100%" ry="60%">
             <Stop
               offset="0"
-              stopColor={dark ? '#669BC9' : '#FFFFFF'}
-              stopOpacity={dark ? 0.2 : 0.8}
+              stopColor={dark ? '#7287AD' : '#FFFFFF'}
+              stopOpacity={dark ? 0.025 : 0.25}
             />
             <Stop
               offset="1"
-              stopColor={dark ? '#669BC9' : '#FFFFFF'}
+              stopColor={dark ? '#7287AD' : '#FFFFFF'}
               stopOpacity="0"
             />
           </RadialGradient>

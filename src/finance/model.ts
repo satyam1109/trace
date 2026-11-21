@@ -53,14 +53,16 @@ export type Preferences = {
   alerts: boolean;
   thresholds: number[];
   appLock: boolean;
+  paymentPopups: boolean;
 };
 export const initialPreferences: Preferences = {
-  theme: 'system',
+  theme: 'dark',
   currency: 'INR',
   name: '',
   alerts: true,
   thresholds: [70, 90, 100],
   appLock: false,
+  paymentPopups: true,
 };
 export const initialFinance = (): FinanceState => ({
   version: 1,

@@ -34,7 +34,7 @@ export type Transaction = {
     capturedAt: number;
     fixAt: number;
     approximate: boolean;
-    source: 'sms_receipt';
+    source: 'sms_receipt' | 'user_request';
   } | null;
   locationStatus: string;
 };
@@ -57,9 +57,7 @@ export type Snapshot = {
   notificationsGranted: boolean;
   overlayGranted: boolean;
   nativeAvailable: boolean;
-  locationEnabled: boolean;
   locationForegroundGranted: boolean;
-  locationBackgroundGranted: boolean;
   locationServicesEnabled: boolean;
   smsDiagnostics: {
     receivedCount: number;

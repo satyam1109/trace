@@ -2,7 +2,9 @@
 
 An Android-first, offline money tracker with automatic bank-debit SMS capture, manual expense/income entries, budgets, savings goals and lending. The React Native UI also runs as an explicitly labelled browser demonstration.
 
-Current preview: **0.2.9 / build 21**. The blue glass theme uses translucent blue surfaces, restrained reflections, fine borders, soft shadows and medium 18 px corners. Cards and floating navigation keep opaque text; light/dark and reduced-transparency preferences are supported. Home keeps today's spend, monthly Income and Expense, a budget summary and animated savings funds. Analytics, History, Settings and the native payment popup follow the same blue palette. See [Blue theme](docs/ux/BLUE_THEME.md), [layout and fund interactions](docs/ux/QUIET_HOME.md) and [popup behaviour](docs/PAYMENT_POPUP.md). Analytics retains Overview, Categories and Compare with full-baseline-month comparisons; see [Analytics implementation](docs/ux/ANALYTICS_V3.md). History groups transactions under local payment dates, with Today/Yesterday headings and time shown on each row. Amount sorting applies within each date group. Vendor categories are remembered only after an explicit selection; manage or forget them in Settings → Remembered vendors. See [vendor memory](docs/VENDOR_MEMORY.md).
+Current preview: **0.3.2 / build 24**. Adds an optional Add current location action to the expanded payment popup and transaction details, with approximate foreground access only. No location request is made on SMS receipt, and background-location permission is removed. Existing locations are retained. Includes an offline privacy-policy screen and an independent automatic-payment-popup switch in Settings → Payment detection. Turning popups off preserves payment recording and notification review. The privacy policy is also available as a hosting-ready static page at `public/privacy.html`; a public HTTPS deployment is still required for the store listing. See [the privacy policy](docs/PRIVACY_POLICY.md) and [remaining publishing steps in Hindi](docs/PLAY_STORE_NEXT_STEPS_HI.md).
+
+Carbon + Cobalt applies neutral charcoal surfaces, crisp blue actions, editorial titles and large figures, and a decorative silver illustration on Home. The current five-tab navigation, budgets, animated savings stack and date-grouped History are retained. Glass is reserved for the payment popup. New ledgers default to dark; existing Light, Dark and System choices are respected. See [Carbon + Cobalt](docs/ux/CARBON_COBALT.md) and [popup behaviour](docs/PAYMENT_POPUP.md). Analytics retains Overview, Categories and Compare with full-baseline-month comparisons; see [Analytics implementation](docs/ux/ANALYTICS_V3.md). Vendor categories are remembered only after an explicit selection; manage or forget them in Settings → Remembered vendors. See [vendor memory](docs/VENDOR_MEMORY.md).
 
 The preceding UX v2 release was verified with 204 JavaScript unit tests, 191 native parser tests, 15 browser flows and emulator checks for database migration, finance editors, SMS capture, popup motion/timing and location. The 1→2 database upgrade preserved all 213 existing encrypted synthetic records. The Home screen is graph-free; spending charts live in Analytics. See [the UX v2 implementation notes](docs/ux/UX_V2_IMPLEMENTATION.md).
 
@@ -14,6 +16,8 @@ npm run web
 ```
 
 Open http://127.0.0.1:5173. The browser cannot receive SMS or show system overlays. It uses synthetic transactions stored in browser localStorage, which is **not encrypted**. Do not paste actual SMS or OTPs into the simulator. Sample data can be reset in Settings → Data & storage. The design-only mockups on port 5174 are separate from the implemented app on port 5173.
+
+Privacy-policy text is maintained in `src/legal/privacyPolicy.json`. After reviewing changes, run `npm run generate:privacy` to update the bundled hosting page and Markdown copy. `npm run check:privacy` checks that they match; the unit-test preflight also checks this. The static page needs no JavaScript, tracking scripts, account or external assets. Its local preview is http://127.0.0.1:5173/privacy.html. Creating these files does not publish the support contacts to an external host.
 
 ## Run on Android
 
@@ -28,7 +32,7 @@ npm run android
 
 The Android launcher selects an installed JDK 21 on macOS without editing shell settings. Gradle daemon JVM criteria, if configured by Android Studio, take precedence. This checkout currently selects JDK 25; the installed Android Studio runtime satisfies it at `/Applications/Android Studio.app/Contents/jbr/Contents/Home`. Set JAVA_HOME to that path for local Gradle commands to avoid downloading another runtime. Use a compatible JAVA_HOME on other operating systems. Open the app at least once. Go to **Settings → Payment detection → Automatically capture payments**, read the incoming-SMS disclosure, and explicitly grant SMS access. Notifications and floating prompts are separate permissions. Detection starts disabled. A force-stopped app or revoked permission can interrupt delivery.
 
-No READ_SMS permission is requested: this initial version only receives future incoming SMS, not historical inbox contents. No SEND_SMS, contacts, accessibility or banking credentials are requested. Location permissions are optional and requested separately when the user enables receipt-time location capture.
+No READ_SMS permission is requested: this initial version only receives future incoming SMS, not historical inbox contents. No SEND_SMS, contacts, accessibility or banking credentials are requested. Approximate location permission is optional and requested only when the user taps Add current location. No precise or background location permission is requested.
 
 For a standalone local preview build, including the JavaScript bundle:
 
@@ -42,7 +46,7 @@ The current release variant is signed with the template **debug key for local te
 ## Included
 
 - Five-tab navigation: Home / History / + Add / Analytics / Settings. Clear **Manage budgets** and **Savings goals** shortcuts on Home.
-- Graph-free blue Home with today’s spend, monthly Income and Expense, budget remaining, animated savings-fund stacks and a rounded recent-activity section. Missing income is shown as not recorded. Monthly surplus lives in Savings; detailed category insights live in Analytics.
+- Graph-free Carbon + Cobalt Home with today’s spend, monthly Income and Expense, budget remaining, animated savings-fund stacks and a rounded recent-activity section. Missing income is shown as not recorded. Monthly surplus lives in Savings; detailed category insights live in Analytics.
 - Manual expense/income/lending/transfer entries, editable amount/date/time/method/category/remarks, history search, date/category/type/method filters and date/amount sorting.
 - Built-in expense and income categories, custom expense categories, explicit cash/UPI/debit-card/credit-card/bank labels. Older generic card alerts stay unspecified.
 - Monthly overall/category budgets, optional future-month defaults, historical budgets, utilisation and overspending states.
@@ -51,7 +55,7 @@ The current release variant is signed with the template **debug key for local te
 - Monthly savings targets, goals, contributions and contribution/savings history. Allocations do not create another expense.
 - Lending outstanding/returned views, partial/full repayments and deletion safeguards. Repayments are separate from income.
 - Light / Dark / System themes, local profile, four currencies with separate totals (no currency conversion), and Android biometric/device-credential app lock.
-- Native Android date/time pickers, receipt-time optional location and actual SMS receiver diagnostics.
+- Native Android date/time pickers, explicit foreground location and actual SMS receiver diagnostics.
 - Native SMS_RECEIVED BroadcastReceiver protected by BROADCAST_SMS.
 - Kotlin templates for selected INR debit and card-spend formats across 19 bank/issuer profiles and 40 exact sender tokens, generated from a shared registry.
 - Integer-paise amount parsing; missing debit amounts do not fall back to balances.
@@ -70,7 +74,7 @@ Android SMS access is broad. There is no operating-system permission for bank me
 
 Financial fields are encrypted before Room writes them. Row IDs, sample flags and receipt timestamps are database metadata. Backup and device-transfer exclusions are configured. There are no analytics SDKs or cloud services. Native payment-dialog screenshots are blocked, and notifications contain no amount or recipient.
 
-This is an initial prototype, not independently security audited. The template development dependencies currently report upstream npm audit findings, including unpatched braces/sprintf-js issues. Review dependencies, signing, device behaviour, retention and security before any public release. Google Play restricted-SMS and background-location declaration/review, privacy policy and consent requirements still apply.
+This is an initial prototype, not independently security audited. The [20 November 2026 pre-payment Play Store review](docs/PLAY_STORE_PREFLIGHT.md) records verified controls, compatible tooling security updates, remaining development-tooling advisories and publishing blockers. Full Android release lint now passes, but production signing, the public privacy policy, account classification, permission declarations and device testing still need completion before a public release. Local checks do not guarantee Google Play approval.
 
 Supported templates are deliberately limited, not universal bank coverage. Unsupported messages are ignored. Reversals/refunds are ignored rather than reconciled. Reference-bearing messages deduplicate using bank, account, reference and amount. Without a reference, only matching messages in a one-minute receipt bucket deduplicate; cross-bucket duplicates can remain, and identical legitimate reference-less messages within one minute can be merged. This heuristic needs broader real-message testing. Sample events intentionally create separate entries so the simulator is repeatable.
 

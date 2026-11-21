@@ -1,6 +1,8 @@
 export {
   default,
   Circle,
+  Ellipse,
+  G,
   Line,
   Path,
   Text,

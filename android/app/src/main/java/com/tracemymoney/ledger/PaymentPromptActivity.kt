@@ -8,6 +8,7 @@ import android.view.animation.DecelerateInterpolator
 import android.view.animation.OvershootInterpolator
 import java.util.function.Consumer
 import android.app.Activity
+import android.Manifest
 import android.app.AlertDialog
 import android.app.Dialog
 import android.content.Context
@@ -20,6 +21,7 @@ import android.graphics.Typeface
 import android.graphics.drawable.ColorDrawable
 import android.graphics.drawable.GradientDrawable
 import android.os.Bundle
+import android.os.CancellationSignal
 import android.os.Handler
 import android.os.Looper
 import android.os.SystemClock
@@ -65,6 +67,15 @@ class PaymentPromptActivity : Activity() {
     private var discardConfirmed = false
     private var dialogOpen = false
     private var saveFailed = false
+    private var popupResumed = false
+    private var locationPermissionPending = false
+    private var locationAfterPermission = false
+    private var locationBusy = false
+    private var locationSaved = false
+    private var samplePayment = false
+    private var locationRequest: CancellationSignal? = null
+    private lateinit var locationButton: Button
+    private lateinit var locationInfo: TextView
     private var dirty = false
     private var deadline = 0L
     private var draftRevision = 0
@@ -127,7 +138,13 @@ class PaymentPromptActivity : Activity() {
             try {
                 // An older notification must also honour a subsequently enabled app lock.
                 val preferences = repository.preferences()
-                val theme = preferences.optString("theme", "system")
+                // Recheck after the asynchronous launch too. Explicit review
+                // from a notification remains available when automatic cards are off.
+                if (!preferences.optBoolean("paymentPopups", true) && !intent.getBooleanExtra("userInitiated", false)) {
+                    runOnUiThread { finish() }
+                    return@execute
+                }
+                val theme = preferences.optString("theme", "dark")
                 val useDark = theme == "dark" || (theme == "system" && (resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK) == Configuration.UI_MODE_NIGHT_YES)
                 if (preferences.optBoolean("appLock", false)) {
                     runOnUiThread {
@@ -155,12 +172,12 @@ class PaymentPromptActivity : Activity() {
     private fun dp(value: Int) = (value * resources.displayMetrics.density).toInt()
     private fun tint(resource: Int): Int {
         val hex = when (resource) {
-        R.color.trace_navy -> if (darkPopup) "#173D5E" else "#D8E8F6"
-        R.color.trace_navy_raised -> if (darkPopup) "#2B5576" else "#BED5EB"
-        R.color.trace_on_navy -> if (darkPopup) "#F0F7FF" else "#102F4C"
-        R.color.trace_gold -> if (darkPopup) "#B6DCFF" else "#175C9C"
-        R.color.trace_on_navy_muted -> if (darkPopup) "#BFD8EE" else "#3B5772"
-        R.color.trace_danger, R.color.trace_danger_on_navy -> if (darkPopup) "#FFB9BF" else "#A2333B"
+        R.color.trace_navy -> if (darkPopup) "#1E242F" else "#FFFFFF"
+        R.color.trace_navy_raised -> if (darkPopup) "#2A303D" else "#E5EAF6"
+        R.color.trace_on_navy -> if (darkPopup) "#F0F4FC" else "#142441"
+        R.color.trace_gold -> if (darkPopup) "#ACC2FF" else "#2352C5"
+        R.color.trace_on_navy_muted -> if (darkPopup) "#BBC6D8" else "#4C5B73"
+        R.color.trace_danger, R.color.trace_danger_on_navy -> if (darkPopup) "#FFB7BE" else "#A53542"
         else -> return getColor(resource)
         }
         return Color.parseColor(hex)
@@ -188,7 +205,7 @@ class PaymentPromptActivity : Activity() {
     private fun button(label: String, primary: Boolean = false) = Button(this).apply {
         text = label; minimumHeight = dp(48); isAllCaps = false
         background = GradientDrawable().apply { setColor(tint(if (primary) R.color.trace_gold else R.color.trace_navy_raised)); cornerRadius = dp(14).toFloat() }
-        setTextColor(if (primary) Color.parseColor(if (darkPopup) "#0B2C4B" else "#FFFFFF") else tint(R.color.trace_on_navy))
+        setTextColor(if (primary) Color.parseColor(if (darkPopup) "#142441" else "#FFFFFF") else tint(R.color.trace_on_navy))
     }
 
     private fun render(record: JSONObject) {
@@ -201,7 +218,7 @@ class PaymentPromptActivity : Activity() {
         card = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL; setPadding(dp(22), dp(10), dp(22), dp(18))
             background = GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM, intArrayOf(0x18FFFFFF, 0x00FFFFFF)).apply {
-                cornerRadius = dp(18).toFloat(); setStroke(dp(1), if (darkPopup) 0x99D9EEFF.toInt() else 0xD9FFFFFF.toInt())
+                cornerRadius = dp(18).toFloat(); setStroke(dp(1), if (darkPopup) 0x998BA6D8.toInt() else 0xD9FFFFFF.toInt())
             }
             clipToOutline = true; isFocusableInTouchMode = true
         }
@@ -224,7 +241,7 @@ class PaymentPromptActivity : Activity() {
         }
         summary.addView(text("trace.  /  PAYMENT DETECTED", 11f, tint(R.color.trace_on_navy_muted)))
         summary.addView(text(NumberFormat.getCurrencyInstance(Locale.forLanguageTag("en-IN"))
-            .format(record.getLong("amountPaise") / 100.0), 34f, tint(R.color.trace_gold)))
+            .format(record.getLong("amountPaise") / 100.0), 34f, tint(R.color.trace_gold)).apply { typeface = Typeface.create("serif", Typeface.NORMAL) })
         val suffix = record.getString("account").takeIf { it.isNotEmpty() }?.let { " · ••$it" }.orEmpty()
         summary.addView(text("To ${record.optString("recipient").ifEmpty { "Unknown recipient" }}", 14f).apply {
             maxLines = 2; ellipsize = android.text.TextUtils.TruncateAt.END
@@ -246,6 +263,20 @@ class PaymentPromptActivity : Activity() {
             inputType = android.text.InputType.TYPE_CLASS_TEXT or android.text.InputType.TYPE_TEXT_FLAG_MULTI_LINE or android.text.InputType.TYPE_TEXT_FLAG_CAP_SENTENCES
         }
         details.addView(remarks)
+        samplePayment = record.optBoolean("demo")
+        locationSaved = !record.isNull("location")
+        locationButton = button(if (locationSaved) "Location added" else "Add current location").apply {
+            contentDescription = "Add current location"
+            isEnabled = !samplePayment && !locationSaved
+            setOnClickListener { addLocation() }
+        }
+        details.addView(locationButton, LinearLayout.LayoutParams(-1, dp(48)).apply { topMargin = dp(10) })
+        locationInfo = text(when {
+            samplePayment -> "Location is not collected for sample payments."
+            locationSaved -> "Location already saved with this entry."
+            else -> "Optional · approximate location only when you tap. Added now, not proof of where the payment happened."
+        }, 11f, tint(R.color.trace_on_navy_muted)).apply { accessibilityLiveRegion = View.ACCESSIBILITY_LIVE_REGION_POLITE }
+        details.addView(locationInfo)
         details.addView(text("Category (optional)", 13f, tint(R.color.trace_on_navy_muted)))
         categoryButton = button("").apply { contentDescription = "Choose category"; gravity = Gravity.START or Gravity.CENTER_VERTICAL }
         updateCategoryLabel()
@@ -422,7 +453,7 @@ class PaymentPromptActivity : Activity() {
         handler.removeCallbacks(ticker)
         countdown.text = "Choose a category · your payment is already saved"
         val selected = if (category == "lent") "lent" else expenseCategory
-        choiceDialog = AlertDialog.Builder(this).setTitle("Category (optional)")
+        choiceDialog = AlertDialog.Builder(this, if (darkPopup) R.style.PaymentChoiceDark else R.style.PaymentChoiceLight).setTitle("Category (optional)")
             .setSingleChoiceItems(options.map { it.second }.toTypedArray(), options.indexOfFirst { it.first == selected }) { dialog, which ->
                 val code = options[which].first
                 categorySelected = true
@@ -432,12 +463,13 @@ class PaymentPromptActivity : Activity() {
             }.setNegativeButton("Cancel", null).create().also { dialog ->
                 dialog.setOnDismissListener { dialogOpen = false; if (!disposed && !saving) interact() }
                 dialog.show()
+                dialog.window?.setBackgroundDrawable(GradientDrawable().apply { setColor(tint(R.color.trace_navy)); cornerRadius = dp(18).toFloat() })
             }
     }
     private fun showDiscard() {
         dialogOpen = true; handler.removeCallbacks(ticker)
         countdown.text = "Your payment stays saved unless you confirm discard"
-        choiceDialog = AlertDialog.Builder(this).setTitle("Discard this entry?")
+        choiceDialog = AlertDialog.Builder(this, if (darkPopup) R.style.PaymentChoiceDark else R.style.PaymentChoiceLight).setTitle("Discard this entry?")
             .setMessage("Remove this payment from Trace? This cannot be undone. Your bank payment and SMS stay unchanged.")
             .setNegativeButton("Keep entry", null)
             .setPositiveButton("Discard entry") { _, _ ->
@@ -451,18 +483,91 @@ class PaymentPromptActivity : Activity() {
                 }
             }.create().also { dialog ->
                 dialog.setOnDismissListener { dialogOpen = false; if (!disposed && !saving) interact() }
-                dialog.show(); dialog.getButton(AlertDialog.BUTTON_POSITIVE).setTextColor(tint(R.color.trace_danger))
+                dialog.show()
+                dialog.window?.setBackgroundDrawable(GradientDrawable().apply { setColor(tint(R.color.trace_navy)); cornerRadius = dp(18).toFloat() })
+                dialog.getButton(AlertDialog.BUTTON_POSITIVE).setTextColor(tint(R.color.trace_danger))
             }
     }
     private fun controls(enabled: Boolean) {
         listOf(recipient, remarks, categoryButton, edit, save, discard).forEach { it.isEnabled = enabled }
+        locationButton.isEnabled = enabled && !samplePayment && !locationSaved && !locationBusy && !locationPermissionPending
     }
     private fun tick() {
-        if (disposed || saving || closing || gestureActive || dialogOpen || saveFailed) return
+        if (disposed || saving || closing || gestureActive || dialogOpen || saveFailed || locationBusy || locationPermissionPending) return
         val remaining = deadline - SystemClock.elapsedRealtime()
         if (remaining <= 0) { persistDraft(true); return }
         countdown.text = "Already saved · closes in ${kotlin.math.ceil(remaining / 1000.0).toInt()}s"
         handler.removeCallbacks(ticker); handler.postDelayed(ticker, 100)
+    }
+
+    private fun addLocation() {
+        if (!popupResumed || disposed || closing || saving || samplePayment || locationSaved || locationBusy || locationPermissionPending) return
+        interact()
+        if (PaymentLocation.foregroundGranted(this)) { captureLocation(); return }
+        locationPermissionPending = true
+        handler.removeCallbacks(ticker)
+        locationButton.isEnabled = false
+        locationInfo.text = "Allow approximate location to add it once. The payment is already saved."
+        try { requestPermissions(arrayOf(Manifest.permission.ACCESS_COARSE_LOCATION), 6104) }
+        catch (_: Exception) {
+            locationPermissionPending = false
+            locationButton.isEnabled = true
+            locationInfo.text = "Location permission is unavailable. Your payment stays saved."
+            interact()
+        }
+    }
+
+    override fun onRequestPermissionsResult(requestCode: Int, permissions: Array<out String>, grantResults: IntArray) {
+        super.onRequestPermissionsResult(requestCode, permissions, grantResults)
+        if (requestCode != 6104 || !locationPermissionPending) return
+        locationPermissionPending = false
+        if (disposed || closing || isFinishing) return
+        if (PaymentLocation.foregroundGranted(this)) {
+            locationAfterPermission = true
+            if (popupResumed) { locationAfterPermission = false; captureLocation() }
+        } else {
+            locationButton.isEnabled = true
+            locationInfo.text = "Location not added. You can retry or allow it in Android Settings. Your payment stays saved."
+            interact()
+        }
+    }
+
+    private fun captureLocation() {
+        if (!popupResumed || disposed || closing || saving || locationBusy || locationSaved) return
+        locationBusy = true; handler.removeCallbacks(ticker)
+        locationButton.isEnabled = false
+        locationInfo.text = "Finding an approximate location…"
+        locationRequest = PaymentLocation.capture(this, { popupResumed && !closing && !disposed }) { capture ->
+            locationRequest = null
+            repository.executor.execute {
+                var recorded: JSONObject? = null
+                var status = capture.status
+                try {
+                    repository.attachLocation(transactionId, capture)
+                    recorded = repository.find(transactionId)?.optJSONObject("location")
+                } catch (_: Exception) { status = "save_error" }
+                runOnUiThread {
+                    locationBusy = false
+                    if (disposed || closing || isFinishing) return@runOnUiThread
+                    locationSaved = recorded != null
+                    locationButton.text = if (locationSaved) "Location added" else "Add current location"
+                    locationButton.isEnabled = !locationSaved
+                    locationInfo.text = if (recorded != null) {
+                        val at = java.text.DateFormat.getDateTimeInstance(java.text.DateFormat.SHORT, java.text.DateFormat.SHORT)
+                            .format(java.util.Date(recorded!!.getLong("capturedAt")))
+                        "Approximate location added $at · this may differ from the payment location."
+                    } else when (status) {
+                        "services_disabled" -> "Phone location is off. Turn it on in Android Settings and retry."
+                        "permission_required" -> "Location permission was not granted. Your payment stays saved."
+                        "cancelled", "foreground_required" -> "Location request stopped. Tap again to retry."
+                        "save_error" -> "Could not save location. Your payment stays saved; please retry."
+                        else -> "No fresh location found. Your payment stays saved; tap again to retry."
+                    }
+                    resizeSheet(false)
+                    interact()
+                }
+            }
+        }
     }
     private fun failed(message: String) {
         saving = false; setExpanded(true); saveFailed = true; controls(true)
@@ -504,16 +609,27 @@ class PaymentPromptActivity : Activity() {
         }
         super.onSaveInstanceState(outState)
     }
+    override fun onResume() {
+        super.onResume()
+        popupResumed = true
+        if (locationAfterPermission && !disposed && !closing) {
+            locationAfterPermission = false
+            captureLocation()
+        }
+    }
     override fun onPause() {
+        popupResumed = false
+        locationRequest?.cancel(); locationRequest = null
         // Back/outside taps and app switches retain optional edits too. The
         // repository only updates existing IDs, so late writes cannot resurrect a discard.
         if (!isChangingConfigurations && !discardConfirmed) persistDraft(false)
         super.onPause()
         // An outside tap may switch to another task before ACTION_OUTSIDE is
         // delivered. Do not leave a stale card behind that task to reopen later.
-        if (!isChangingConfigurations && !isFinishing && !closing) finish()
+        if (!locationPermissionPending && !isChangingConfigurations && !isFinishing && !closing) finish()
     }
     override fun onDestroy() {
+        locationRequest?.cancel(); locationRequest = null
         if (!discardConfirmed) persistDraft(false)
         disposed = true; handler.removeCallbacksAndMessages(null)
         sizeAnimation?.cancel(); if (::card.isInitialized) paymentWindow.decorView.animate().cancel()

@@ -1,91 +1,48 @@
-# Remarks, expense categories and optional location — 0.1.3 build 8
+# Remarks, categories and optional foreground location - 0.3.2 / build 24
 
-## Editing a saved payment
+## Add a location when you want
 
-Open **Transactions** and tap a payment. **Remarks** sits immediately below
-**Recipient** and accepts up to 500 characters, including line breaks. It starts
-empty and is written only by the user. Choose **Save changes** to keep edits;
-closing without saving leaves the stored fields unchanged. Remarks are included
-in transaction search.
+1. Expand the native payment popup, or open a saved transaction from History.
+2. Tap **Add current location**. This is optional; the payment is already saved.
+3. Allow approximate location while using Trace, if Android asks. No background
+   or precise-location permission is requested.
+4. Trace tries one bounded estimate. A recent fix can be reused if it is at most
+   30 seconds old; otherwise the request ends after five seconds.
+5. The result is encrypted with the entry and labelled with the time it was added.
+   It is not proof of where the earlier payment happened.
 
-**Category** is now a dropdown with Expense (uncategorised), Food, Clothes,
-Groceries, Travel, Bills & utilities, Health, Entertainment, Other and Lent money.
-Selecting Lent money keeps the payment in the separate lending tab and total.
-Expense categories are manual; saving a detected debit never requires choosing
-one. Old records load as Expense with empty remarks. Recipient-only edits in the
-native SMS popup preserve remarks and expense category.
+The countdown pauses during the popup permission dialog and lookup, then resumes
+with ten idle seconds. Declining permission or an unavailable fix leaves the
+payment intact and permits a manual retry. Closing/leaving the popup or details
+screen cancels an unfinished request. There is no continuous subscription,
+foreground location service or automatic request from the SMS receiver.
 
-## Enabling location on Nothing Phone (2a)
+Approximate coordinates are rounded to two decimal places with an accuracy radius
+of at least 1,500 metres. New records use `source=user_request`. Previously saved
+locations, including precise or SMS-receipt locations from older releases, remain
+unchanged. Existing automatic-location preferences are ignored; no schema change
+or destructive data migration is used. Empty legacy pending states display as
+not requested. A saved location is not automatically refreshed or overwritten.
 
-1. Install this APK as an update; do not uninstall Trace first.
-2. Open **Privacy & settings → Payment location** and read the disclosure.
-3. Tap **Enable location capture** and allow location. Approximate access works;
-   precise access is optional.
-4. For capture while Trace is closed, tap **Location permission settings**, then
-   **Permissions → Location → Allow all the time**. On Android 11 and later,
-   background access is enabled separately in system settings. Trace requests
-   foreground access first and never bundles the background permission request.
-5. Turn on the phone's Location setting. The settings card reports missing
-   permissions or disabled phone location.
-6. After the next supported debit SMS arrives, open the saved payment. A saved
-   estimate shows coordinates, accuracy, fix time and whether it is approximate.
-   **Open saved location in Maps** passes those coordinates to an external maps
-   app only when tapped.
+Open in Maps sends the selected coordinates to an external maps URL only after a
+user tap. Sample records and the browser preview never collect live location.
 
-This is the phone's location **near SMS receipt**, not independently verified
-payment location. A delayed SMS can arrive after the user leaves the payment
-place. Historical payments are not backfilled with today's coordinates. Sample
-payments and the browser demo never request a real device location.
+## Remarks and category
 
-## How capture works
-
-- Location is off by default. SMS capture remains usable with location declined.
-  The opt-in setting is written durably before the app acknowledges the change,
-  including when the process stops immediately afterwards.
-- The native receiver first saves the debit and attempts its normal popup or
-  notification. Only a newly inserted live payment can request location; ignored
-  and duplicate messages do not start a request.
-- A bounded, one-shot Android LocationManager request tries enabled network,
-  fused or GPS providers as permission allows. There is no continuous tracking,
-  location foreground service, server or third-party location SDK.
-- Cached fixes are accepted only when at most 30 seconds old. Current requests
-  end after five seconds; stale, future and invalid-coordinate fixes are rejected.
-  Android background throttling, indoor reception and battery restrictions can
-  still make a fresh fix unavailable. The payment remains saved with a reason.
-- Approximate permission retains coordinates rounded to two decimal places and
-  an accuracy radius of at least 1,500 metres. Permission and opt-in are checked
-  again before saving. Disabling future capture retains locations already saved
-  in existing records; deleting a payment deletes its location too.
-- Remarks, category and location are encrypted in the existing AES-GCM payload.
-  The Room schema and encryption key are unchanged. A late callback cannot
-  recreate a discarded record or overwrite remarks/category edits.
-- Release permissions now include coarse, fine and background location alongside
-  existing SMS/notification/overlay access. There is still no INTERNET, READ_SMS,
-  SEND_SMS, contacts or accessibility permission.
-
-Relevant platform sources:
-[Android background location permission](https://developer.android.com/develop/sensors-and-location/location/permissions/background),
-[current-location API and background limitations](https://developer.android.com/reference/androidx/core/location/LocationManagerCompat#getCurrentLocation(android.location.LocationManager,java.lang.String,android.os.CancellationSignal,java.util.concurrent.Executor,androidx.core.util.Consumer)).
+Remarks are optional, can contain line breaks and are searchable. The category
+dropdown includes built-in and custom expense categories and Lent money. Metadata
+edits preserve a saved location. Late location callbacks cannot recreate a deleted
+transaction. All financial/location payloads use the existing Keystore-backed
+AES-GCM storage.
 
 ## Verification
 
-The browser suite covers manual remarks, dropdown choices, reload persistence,
-cancelled edits, remark search, lending totals and the explicit sample-location
-limitation. Native instrumentation covers old encrypted records, manual metadata
-retention across process restart, validation and recipient-only popup edits.
+`python3 scripts/verify-location-emulator.py` refuses physical phones and every
+AVD except TraceMoneyMVP. Its synthetic checks cover permission cancellation,
+paused popup timing, real emulator SMS delivery with no automatic location even
+when an obsolete opt-in flag is present, explicit native-button capture,
+approximate rounding, capture timestamps, encrypted persistence, edit retention,
+non-foreground rejection, cancellation, stale/future fixes and discard safety.
+Use only the matching release/test APKs. The report is `artifacts/location-check.json`.
 
-After building and installing the app and its matching test APK on the isolated
-`TraceMoneyMVP` AOSP emulator, run:
-
-```sh
-python3 scripts/verify-location-emulator.py
-```
-
-The script refuses physical devices. It tests denied permissions, precise and
-approximate access using mock locations and synthetic telephony SMS, encrypted
-persistence, stale-fix rejection, disabled phone location, opt-out during a
-callback and discard safety. It also verifies a location-bearing SMS with the
-app process absent, using a shell-owned mock provider. Results are written to `artifacts/location-check.json`
-with the tested APK hash. Ordinary SMS replay is recorded separately in
-`artifacts/sms-detection-check.json`. Real GPS/network acquisition on the user's
-Nothing Phone still requires the on-device acceptance check above.
+Actual GPS/network acquisition on a physical device still needs acceptance testing.

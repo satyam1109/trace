@@ -1,6 +1,6 @@
 import { test, expect } from '@playwright/test';
 
-test('Blue appearance follows the saved theme across every Analytics tab and Settings', async ({
+test('Carbon + Cobalt appearance follows the saved theme across every Analytics tab and Settings', async ({
   page,
 }) => {
   await page.setViewportSize({ width: 390, height: 844 });
@@ -10,15 +10,15 @@ test('Blue appearance follows the saved theme across every Analytics tab and Set
   await expect(page.getByText('Make it yours', { exact: true })).toBeVisible();
   await page.getByRole('button', { name: 'Appearance', exact: true }).click();
   for (const [theme, surface] of [
-    ['Light', 'rgba(216, 232, 246, 0.79)'],
-    ['Dark', 'rgba(23, 61, 94, 0.81)'],
+    ['Light', 'rgb(255, 255, 255)'],
+    ['Dark', 'rgb(30, 36, 47)'],
   ]) {
     await page.getByRole('button', { name: theme, exact: true }).click();
     await expect(
       page.getByRole('button', { name: theme, exact: true }),
     ).toHaveAttribute('aria-pressed', 'true');
     await page.screenshot({
-      path: `artifacts/quiet-pages/appearance-${theme.toLowerCase()}.png`,
+      path: `artifacts/carbon-cobalt/pages/appearance-${theme.toLowerCase()}.png`,
     });
     await page.getByRole('button', { name: 'Analytics', exact: true }).click();
     await expect(page.getByTestId('spending-trend-card')).toHaveCSS(
@@ -26,7 +26,7 @@ test('Blue appearance follows the saved theme across every Analytics tab and Set
       surface,
     );
     await page.screenshot({
-      path: `artifacts/quiet-pages/analytics-${theme.toLowerCase()}.png`,
+      path: `artifacts/carbon-cobalt/pages/analytics-${theme.toLowerCase()}.png`,
     });
     for (const tab of ['Categories', 'Compare', 'Overview']) {
       await page.getByRole('tab', { name: tab, exact: true }).click();
@@ -34,12 +34,12 @@ test('Blue appearance follows the saved theme across every Analytics tab and Set
         page.getByRole('tab', { name: tab, exact: true }),
       ).toHaveAttribute('aria-selected', 'true');
       await page.screenshot({
-        path: `artifacts/quiet-pages/${tab.toLowerCase()}-${theme.toLowerCase()}.png`,
+        path: `artifacts/carbon-cobalt/pages/${tab.toLowerCase()}-${theme.toLowerCase()}.png`,
       });
     }
     await page.getByRole('button', { name: 'Settings', exact: true }).click();
     await page.screenshot({
-      path: `artifacts/quiet-pages/settings-${theme.toLowerCase()}.png`,
+      path: `artifacts/carbon-cobalt/pages/settings-${theme.toLowerCase()}.png`,
       fullPage: true,
     });
     await page.getByRole('button', { name: 'Appearance', exact: true }).click();

@@ -18,6 +18,7 @@ import {
 } from './components';
 import { useFinance } from './store';
 import { VendorSettings } from './VendorSettings';
+import { PrivacyPolicy } from './PrivacyPolicy';
 import { palettes, useTheme, ui } from './theme';
 import { GlassPanel } from './GlassSurface';
 import { GlassPressable } from './GlassPressable';
@@ -135,6 +136,7 @@ export function Settings({
       </>
     );
   if (section === 'vendors') return <VendorSettings />;
+  if (section === 'privacy') return <PrivacyPolicy onError={setError} />;
   if (section === 'categories') return <Categories />;
   if (section === 'alerts')
     return (
@@ -267,7 +269,21 @@ export function Settings({
           onPress={() => setDisclosure(true)}
         />
         <Setting
-          title="Display payment popup"
+          title="Show payment popups"
+          toggle={preferences.paymentPopups}
+          subtitle={
+            preferences.paymentPopups
+              ? 'Show a compact card after a detected payment. Android overlay permission is also needed.'
+              : 'Payments still save automatically. Notifications follow Android notification settings.'
+          }
+          onPress={() =>
+            run(() =>
+              savePreferences({ paymentPopups: !preferences.paymentPopups }),
+            )
+          }
+        />
+        <Setting
+          title="Display over other apps"
           subtitle={
             isBrowser
               ? 'Android app required'
@@ -327,6 +343,14 @@ export function Settings({
               You can disable capture at any time.
             </Copy>
             <Button
+              label="Read privacy policy"
+              secondary
+              onPress={() => {
+                setDisclosure(false);
+                onNavigate('privacy');
+              }}
+            />
+            <Button
               label="Continue to SMS permission"
               disabled={working}
               onPress={() =>
@@ -361,46 +385,19 @@ export function Settings({
             Location is optional
           </Copy>
           <Copy muted>
-            Save one fresh device-location estimate near the time a supported
-            payment SMS arrives. It does not continuously track you.
+            Tap Add current location in an expanded payment popup or transaction
+            details. Trace takes one approximate estimate while you are using
+            it.
           </Copy>
         </Card>
-        <Setting
-          title="Save payment location"
-          subtitle={
-            isBrowser
-              ? 'Android only. No browser location is collected.'
-              : snapshot?.locationEnabled
-              ? 'Enabled'
-              : 'Off'
-          }
-          toggle={!!snapshot?.locationEnabled}
-          onPress={() =>
-            run(async () => {
-              if (isBrowser)
-                throw Error(
-                  'Location capture is available in the Android app.',
-                );
-              if (snapshot?.locationEnabled)
-                await ledger.setLocationEnabled(false);
-              else if (await ledger.requestLocationPermission())
-                await ledger.setLocationEnabled(true);
-            })
-          }
-        />
+        <Copy muted>
+          Location is never requested just because an SMS arrives. Ignoring it
+          does not affect payment recording.
+        </Copy>
         <Setting
           title="Location permission"
           subtitle={
             snapshot?.locationForegroundGranted ? 'Allowed' : 'Not allowed'
-          }
-          onPress={() => run(() => ledger.openLocationPermissionSettings())}
-        />
-        <Setting
-          title="Background location"
-          subtitle={
-            snapshot?.locationBackgroundGranted
-              ? 'Allowed'
-              : 'Allow all the time for capture while Trace is closed.'
           }
           onPress={() => run(() => ledger.openLocationPermissionSettings())}
         />
@@ -410,9 +407,9 @@ export function Settings({
           onPress={() => run(() => ledger.openDeviceLocationSettings())}
         />
         <Copy muted size={12}>
-          Approximate access is supported. A delayed SMS can capture a location
-          after the payment. If a fresh fix is unavailable, the payment is still
-          saved. Older and manual entries are not backfilled.
+          Permission is asked only after you tap the location button. The saved
+          capture time may be later than the payment. Leaving the screen stops
+          an unfinished request; no continuous tracking is used.
         </Copy>
       </>
     );
@@ -528,7 +525,7 @@ export function Settings({
         <SettingsLink
           title="Payment location"
           icon="bank"
-          value={snapshot?.locationEnabled ? 'On' : 'Off'}
+          value="Only on tap"
           onPress={() => onNavigate('location')}
         />
         <SettingsLink
@@ -540,8 +537,13 @@ export function Settings({
         <SettingsLink
           title="Data & storage"
           icon="activity"
-          last
           onPress={() => onNavigate('data')}
+        />
+        <SettingsLink
+          title="Privacy policy"
+          icon="shield"
+          last
+          onPress={() => onNavigate('privacy')}
         />
       </SettingsGroup>
       <View style={settingsStyles.footer}>

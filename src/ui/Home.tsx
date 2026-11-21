@@ -21,6 +21,7 @@ import { StackedFunds } from './StackedFunds';
 import { TransactionRow, type HistoryFilter } from './Transactions';
 import { useFinance } from './store';
 import { GlassPanel } from './GlassSurface';
+import { SilverStack } from './SilverStack';
 import { BlueBackdrop } from './BlueBackdrop';
 import { ui, useTheme } from './theme';
 
@@ -100,16 +101,26 @@ export function Home({
         <Copy color={c.heroMuted} size={13}>
           Spent today
         </Copy>
-        <Amount
-          color={c.heroInk}
-          label="Today's expenses"
-          value={daily.spent}
-          currency={currency}
-          size={heroSize}
-          weight="400"
-          hidden={hidden}
-          fit
-        />
+        <View style={styles.heroAmount}>
+          <View style={ui.fill}>
+            <Amount
+              color={c.heroInk}
+              label="Today's expenses"
+              value={daily.spent}
+              currency={currency}
+              size={heroSize}
+              weight="400"
+              hidden={hidden}
+              fit
+            />
+          </View>
+          {!hidden &&
+          fontScale <= 1.3 &&
+          width >= 360 &&
+          formatMoney(daily.spent, currency).length <= 8 ? (
+            <SilverStack />
+          ) : null}
+        </View>
         <View style={styles.heroFooter}>
           <Copy color={c.heroMuted} size={12}>
             {today.toLocaleDateString('en-IN', {
@@ -377,6 +388,12 @@ const styles = StyleSheet.create({
     gap: 8,
     borderRadius: 18,
     overflow: 'hidden',
+  },
+  heroAmount: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: 10,
   },
   heroFooter: {
     flexDirection: 'row',

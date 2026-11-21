@@ -28,7 +28,8 @@ export interface Spec extends TurboModule {
   clearTransactions(demoOnly: boolean): Promise<void>;
   setDetectionEnabled(enabled: boolean): Promise<void>;
   openOverlaySettings(): Promise<void>;
-  setLocationEnabled(enabled: boolean): Promise<void>;
+  captureLocation(id: string): Promise<string>;
+  cancelLocation(): Promise<void>;
   openLocationPermissionSettings(): Promise<void>;
   openDeviceLocationSettings(): Promise<void>;
 }

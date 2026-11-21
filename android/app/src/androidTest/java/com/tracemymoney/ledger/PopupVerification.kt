@@ -46,7 +46,10 @@ class PopupVerification(private val test: Instrumentation, private val repositor
     }
     private fun open(record: JSONObject): Activity {
         val activity = test.startActivitySync(PaymentPromptActivity.launchIntent(test.targetContext, record.getString("id")))
-        check(until { find("Show payment details") != null }) { "Compact payment summary did not render" }
+        // A finishing card can remain in the accessibility tree while the new
+        // activity is still loading its encrypted record. Wait for this dialog,
+        // rather than accepting a previous card's matching accessible label.
+        check(until { (activity as PaymentPromptActivity).paymentWindow.decorView.hasWindowFocus() && find("Show payment details") != null }) { "Compact payment summary did not render" }
         return activity
     }
     private fun expand() { click("Show payment details"); check(until { find("Payment remarks")?.isVisibleToUser == true }) }
@@ -160,14 +163,28 @@ class PopupVerification(private val test: Instrumentation, private val repositor
                     check(closed && repository.find(item.getString("id")) != null) { "Outside tap closed=$closed, injection elapsed=${elapsed}ms, flags=${(activity as PaymentPromptActivity).paymentWindow.attributes.flags}" }
                     expect(closed && elapsed < 3000, "Tapping outside closes the compact native card immediately and retains the payment")
                     val next = record(); activity = open(next)
-                    Thread.sleep(400)
+                    // The entrance lasts 480 ms. Sample the hit target only
+                    // once it has stopped moving so the injected gesture
+                    // cannot start above the still-translating summary.
+                    Thread.sleep(650)
                     val bounds = Rect(); find("Show payment details")!!.getBoundsInScreen(bounds)
+                    val touchTrace = mutableListOf<String>()
+                    val popupWindow = (activity as PaymentPromptActivity).paymentWindow
+                    val callback = popupWindow.callback
+                    popupWindow.callback = object : android.view.Window.Callback by callback {
+                        override fun dispatchTouchEvent(event: MotionEvent): Boolean {
+                            touchTrace.add("${event.actionMasked}@${event.rawY.toInt()}")
+                            return callback.dispatchTouchEvent(event)
+                        }
+                    }
                     val down = SystemClock.uptimeMillis(); val x = bounds.centerX().toFloat(); val y = bounds.top + 20f
                     fun send(action: Int, at: Float) { val motion = MotionEvent.obtain(down, SystemClock.uptimeMillis(), action, x, at, 0); test.sendPointerSync(motion); motion.recycle() }
                     send(MotionEvent.ACTION_DOWN, y)
                     repeat(20) { Thread.sleep(16); send(MotionEvent.ACTION_MOVE, y + (it + 1) * 12f) }
                     send(MotionEvent.ACTION_UP, y + 240f)
-                    expect(until(2000) { activity.isFinishing } && repository.find(next.getString("id")) != null, "Swiping the compact card downward dismisses it while keeping the payment saved")
+                    val dismissed = until(2000) { activity.isFinishing }
+                    check(dismissed) { "Downward swipe did not close: bounds=$bounds, touch=$touchTrace, focus=${popupWindow.decorView.hasWindowFocus()}" }
+                    expect(dismissed && repository.find(next.getString("id")) != null, "Swiping the compact card downward dismisses it while keeping the payment saved")
                 } finally { finish(activity); finish(host) }
             }
             "popup-verify" -> {

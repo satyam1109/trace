@@ -39,3 +39,23 @@ export const Stop = (props: React.SVGProps<SVGStopElement>) =>
 export const RadialGradient = (
   props: React.SVGProps<SVGRadialGradientElement>,
 ) => React.createElement('radialGradient', props);
+
+export const Ellipse = (props: React.SVGProps<SVGEllipseElement>) =>
+  React.createElement('ellipse', props);
+export function G({
+  rotation,
+  origin,
+  ...props
+}: React.SVGProps<SVGGElement> & { rotation?: number; origin?: string }) {
+  return React.createElement('g', {
+    ...props,
+    ...(rotation !== undefined
+      ? {
+          transform: `rotate(${rotation} ${(origin || '0,0').replace(
+            ',',
+            ' ',
+          )})`,
+        }
+      : {}),
+  });
+}
