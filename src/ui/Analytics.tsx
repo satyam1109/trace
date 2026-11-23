@@ -14,7 +14,6 @@ import {
 import {
   formatMoney,
   localDate,
-  methodLabels,
   monthKey,
   monthLabel,
   monthPlan,
@@ -40,6 +39,13 @@ import { MonthPicker } from './MonthPicker';
 import DateField from './DateField';
 import { Donut, Trend } from './AnalyticsCharts';
 import type { HistoryFilter } from './Transactions';
+import { PaymentMethodFilters } from './PaymentMethodFilters';
+import {
+  matchesPaymentMethod,
+  paymentMethodLabel,
+  paymentMethodOptions,
+  type PaymentMethodFilter,
+} from '../finance/paymentMethods';
 
 type Tab = 'Overview' | 'Categories' | 'Compare';
 type Group = 'Daily' | 'Weekly' | 'Monthly';
@@ -290,6 +296,11 @@ export function Analytics({
     currency = preferences.currency;
   const [tab, setTab] = useState<Tab>('Overview'),
     [group, setGroup] = useState<Group>('Daily');
+  const [method, setMethod] = useState<PaymentMethodFilter>('all');
+  const methodTransactions = useMemo(
+    () => transactions.filter(t => matchesPaymentMethod(t.method, method)),
+    [transactions, method],
+  );
   const [customRange, setCustomRange] = useState<DateRange | null>(null),
     [rangeOpen, setRangeOpen] = useState(false);
   const [manualBaseline, setManualBaseline] = useState<string | null>(null),
@@ -309,8 +320,8 @@ export function Analytics({
     [customRange, month, today],
   );
   const data = useMemo(
-    () => periodSummary(transactions, range, currency),
-    [transactions, range, currency],
+    () => periodSummary(methodTransactions, range, currency),
+    [methodTransactions, range, currency],
   );
   const dates = useMemo(() => rangeDays(range), [range]);
   const daily = useMemo(
@@ -349,12 +360,24 @@ export function Analytics({
     [month, today],
   );
   const comparison = useMemo(
-    () => comparePeriods(transactions, targetRange, referenceRange, currency),
-    [transactions, targetRange, referenceRange, currency],
+    () =>
+      comparePeriods(methodTransactions, targetRange, referenceRange, currency),
+    [methodTransactions, targetRange, referenceRange, currency],
   );
   const overviewComparison = useMemo(
-    () => comparePeriods(transactions, range, overviewReferenceRange, currency),
-    [transactions, range, overviewReferenceRange, currency],
+    () =>
+      comparePeriods(
+        methodTransactions,
+        range,
+        overviewReferenceRange,
+        currency,
+      ),
+    [methodTransactions, range, overviewReferenceRange, currency],
+  );
+  const methodScopeRange = tab === 'Compare' ? targetRange : range;
+  const methodScope = useMemo(
+    () => periodSummary(transactions, methodScopeRange, currency).rows,
+    [transactions, methodScopeRange, currency],
   );
   const changes = useMemo(
     () =>
@@ -400,7 +423,7 @@ export function Analytics({
         : monthRange(m, today);
       return {
         label: monthLabel(m, true).split(' ')[0],
-        value: periodSummary(transactions, r, currency).spent,
+        value: periodSummary(methodTransactions, r, currency).spent,
         range: r,
       };
     });
@@ -412,12 +435,12 @@ export function Analytics({
     month,
     range,
     today,
-    transactions,
+    methodTransactions,
     currency,
   ]);
   const selectedBucket = selected === null ? null : buckets[selected];
   const history = (r: DateRange, extra: HistoryFilter = {}) =>
-    onHistory({ ...r, type: 'expense', ...extra });
+    onHistory({ ...r, type: 'expense', method, ...extra });
   const largest = cats[0],
     average = dates.length ? Math.round(data.spent / dates.length) : 0;
   const hasCompare = comparison.hasCurrent && comparison.hasPrevious;
@@ -491,6 +514,16 @@ export function Analytics({
             </Pressable>
           ))}
         </View>
+        <PaymentMethodFilters
+          value={method}
+          onChange={value => {
+            setMethod(value);
+            setSelected(null);
+          }}
+          items={methodScope}
+          currency={currency}
+          cardTypes
+        />
         {tab !== 'Compare' ? (
           <View style={s.spread}>
             <Copy muted size={12}>
@@ -509,7 +542,16 @@ export function Analytics({
             </GlassPressable>
           </View>
         ) : null}
-        <MotionPanel identity={`${tab}-${month}`} reduceMotion={reduceMotion}>
+        {method !== 'all' ? (
+          <Copy muted size={12}>
+            Showing {paymentMethodLabel(method)} only
+            {tab === 'Compare' ? ' · applied to both months' : ''}
+          </Copy>
+        ) : null}
+        <MotionPanel
+          identity={`${tab}-${month}-${method}`}
+          reduceMotion={reduceMotion}
+        >
           {tab === 'Overview' ? (
             <>
               <View style={s.hero}>
@@ -523,6 +565,11 @@ export function Analytics({
                   weight="400"
                   fit
                   label="Spending in selected range"
+                />
+                <Button
+                  label="View filtered payments"
+                  secondary
+                  onPress={() => history(range)}
                 />
                 {!customRange &&
                 overviewComparison.hasCurrent &&
@@ -826,22 +873,29 @@ export function Analytics({
                 />
               )}
               <Disclosure title="Payment methods">
-                {Object.entries(methodLabels).map(([method, label]) => {
-                  const amount = sum(
-                    data.expenses.filter(t => t.method === method),
-                  );
-                  return amount ? (
-                    <MoneyBar
-                      key={method}
-                      label={label}
-                      value={amount}
-                      max={data.spent}
-                      currency={currency}
-                      color={c.gold}
-                      onPress={() => history(range, { method })}
-                    />
-                  ) : null;
-                })}
+                {paymentMethodOptions
+                  .filter(
+                    option =>
+                      option.value !== 'all' && option.value !== 'cards',
+                  )
+                  .map(({ value: paymentMethod, label }) => {
+                    const amount = sum(
+                      data.expenses.filter(t => t.method === paymentMethod),
+                    );
+                    return amount ? (
+                      <MoneyBar
+                        key={paymentMethod}
+                        label={label}
+                        value={amount}
+                        max={data.spent}
+                        currency={currency}
+                        color={c.gold}
+                        onPress={() =>
+                          history(range, { method: paymentMethod })
+                        }
+                      />
+                    ) : null;
+                  })}
                 {!data.spent ? <Copy muted>No expenses recorded.</Copy> : null}
               </Disclosure>
             </>
@@ -1055,12 +1109,18 @@ export function Analytics({
                 <Copy muted size={11}>
                   Surplus is recorded income minus expenses, not a verified bank
                   balance. Lending and own transfers are excluded.
+                  {method !== 'all'
+                    ? ' Both income and expenses use the selected payment method.'
+                    : ''}
                 </Copy>
               </Disclosure>
               <Disclosure title="Budget vs actual">
                 <Copy muted size={12}>
                   {fullRangeLabel(comparison.target.range)} · against the full
                   monthly limit
+                  {method !== 'all'
+                    ? ' · Spending is filtered; budget limits include all payment methods.'
+                    : ''}
                 </Copy>
                 {plan.budget !== null ? (
                   <MoneyBar
@@ -1137,7 +1197,7 @@ export function Analytics({
       {detail && detailCategory ? (
         <Sheet title={detailCategory.name} onClose={() => setDetail(null)}>
           <Copy muted size={12}>
-            {fullRangeLabel(detailRange)}
+            {fullRangeLabel(detailRange)} · {paymentMethodLabel(method)}
           </Copy>
           <Amount value={sum(detailRows)} currency={currency} size={38} fit />
           <Copy muted>{detailRows.length} recorded payments</Copy>

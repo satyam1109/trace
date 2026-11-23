@@ -48,6 +48,7 @@ The current release variant is signed with the template **debug key for local te
 - Five-tab navigation: Home / History / + Add / Analytics / Settings. Clear **Manage budgets** and **Savings goals** shortcuts on Home.
 - Graph-free Carbon + Cobalt Home with today’s spend, monthly Income and Expense, budget remaining, animated savings-fund stacks and a rounded recent-activity section. Missing income is shown as not recorded. Monthly surplus lives in Savings; detailed category insights live in Analytics.
 - Manual expense/income/lending/transfer entries, editable amount/date/time/method/category/remarks, history search, date/category/type/method filters and date/amount sorting.
+- Visible payment-method filters in History and every Analytics tab, with expense totals for the selected month/range. Cards combines generic, debit and credit card payments; exact card types remain selectable. Method selection carries into Analytics transaction drill-downs and remains selected when changing months. Income, lending and card-bill transfers are excluded from spending totals; no new storage or permissions are needed.
 - Built-in expense and income categories, custom expense categories, explicit cash/UPI/debit-card/credit-card/bank labels. Older generic card alerts stay unspecified.
 - Monthly overall/category budgets, optional future-month defaults, historical budgets, utilisation and overspending states.
 - Local budget notifications at 70%, 90% and 100%, threshold deduplication, overall limit alerts, and configurable in-app warnings.

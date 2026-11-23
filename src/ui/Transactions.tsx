@@ -1,5 +1,5 @@
 import DateField from './DateField';
-import React, { useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { Linking, Pressable, StyleSheet, Text, View } from 'react-native';
 import { Icon } from '../components/Icon';
 import {
@@ -19,7 +19,9 @@ import {
   dateText,
   formatMoney,
   methodLabels,
+  monthLabel,
   parseAmount,
+  sum,
   timeText,
 } from '../finance/model';
 import {
@@ -43,6 +45,13 @@ import { GlassPanel } from './GlassSurface';
 import { GlassPressable } from './GlassPressable';
 import { useToday } from './useToday';
 import { LocationAction } from './LocationAction';
+import { PaymentMethodFilters } from './PaymentMethodFilters';
+import {
+  matchesPaymentMethod,
+  paymentMethodLabel,
+  paymentMethodOptions,
+  type PaymentMethodFilter,
+} from '../finance/paymentMethods';
 export function TransactionRow({
   item,
   onPress,
@@ -486,7 +495,7 @@ export function TransactionDetails({
 }
 export type HistoryFilter = {
   category?: string;
-  method?: string;
+  method?: PaymentMethodFilter;
   type?: string;
   from?: string;
   to?: string;
@@ -510,12 +519,23 @@ export function History({
   const [search, setSearch] = useState(''),
     [type, setType] = useState(initial?.type || 'all'),
     [category, setCategory] = useState(initial?.category || 'all'),
-    [method, setMethod] = useState(initial?.method || 'all'),
+    [method, setMethod] = useState<PaymentMethodFilter>(
+      initial?.method || 'all',
+    ),
     [sort, setSort] = useState('newest'),
     [allDates, setAllDates] = useState(false),
     [filters, setFilters] = useState(!!initial),
     [from, setFrom] = useState(initial?.from || ''),
     [to, setTo] = useState(initial?.to || '');
+  const previousMonth = useRef(month);
+  useEffect(() => {
+    if (previousMonth.current === month) return;
+    previousMonth.current = month;
+    // An explicit month selection takes precedence over an older drill-down range.
+    setFrom('');
+    setTo('');
+    setAllDates(false);
+  }, [month]);
   let rows = items
     .filter(t => currencyOf(t) === preferences.currency)
     .filter(
@@ -532,7 +552,6 @@ export function History({
             month) &&
         (type === 'all' || t.category === type) &&
         (category === 'all' || t.expenseCategory === category) &&
-        (method === 'all' || t.method === method) &&
         `${t.recipient} ${t.remarks} ${t.bank} ${
           categoryFor(finance, t.expenseCategory).name
         }`
@@ -549,6 +568,9 @@ export function History({
         transactionTime(t) <
         new Date(new Date(to + 'T00:00:00').getTime() + 86400000).getTime(),
     );
+  const methodScope = rows;
+  rows = rows.filter(t => matchesPaymentMethod(t.method, method));
+  const spent = sum(rows.filter(t => t.category === 'expense'));
   rows = rows.sort((a, b) =>
     sort === 'highest'
       ? b.amountPaise - a.amountPaise
@@ -575,6 +597,12 @@ export function History({
         value={search}
         onChangeText={setSearch}
         placeholder="Payments, notes, people"
+      />
+      <PaymentMethodFilters
+        value={method}
+        onChange={setMethod}
+        items={methodScope}
+        currency={preferences.currency}
       />
       <View style={ui.wrap}>
         <Chip
@@ -619,13 +647,7 @@ export function History({
             label="Filter payment method"
             value={method}
             onChange={setMethod}
-            options={[
-              { value: 'all', label: 'All payment methods' },
-              ...Object.entries(methodLabels).map(([value, label]) => ({
-                value,
-                label,
-              })),
-            ]}
+            options={paymentMethodOptions}
           />
           <Select
             label="Sort transactions"
@@ -664,6 +686,26 @@ export function History({
           />
         </Card>
       ) : null}
+      <View style={{ gap: 5 }}>
+        <Copy muted size={12}>
+          Spent · {paymentMethodLabel(method)}
+        </Copy>
+        <Amount
+          value={spent}
+          currency={preferences.currency}
+          size={32}
+          label="Filtered history spending"
+          fit
+        />
+        <Copy muted size={11}>
+          {from || to
+            ? `${from || 'Start'} – ${to || 'Today'}`
+            : allDates
+            ? 'All dates'
+            : monthLabel(month)}
+          {' · '}Expenses only
+        </Copy>
+      </View>
       <Section
         title={`${rows.length} ${rows.length === 1 ? 'entry' : 'entries'}`}
       />

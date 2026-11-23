@@ -1,6 +1,6 @@
 {
   "name": "TraceMyMoney",
-  "version": "0.3.2",
+  "version": "0.3.3",
   "private": true,
   "scripts": {
     "generate:banks": "node scripts/generate-bank-registry.cjs",
