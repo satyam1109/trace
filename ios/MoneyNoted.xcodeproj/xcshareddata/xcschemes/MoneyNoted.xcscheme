@@ -15,9 +15,9 @@
             <BuildableReference
                BuildableIdentifier = "primary"
                BlueprintIdentifier = "13B07F861A680F5B00A75B9A"
-               BuildableName = "TraceMyMoney.app"
-               BlueprintName = "TraceMyMoney"
-               ReferencedContainer = "container:TraceMyMoney.xcodeproj">
+               BuildableName = "MoneyNoted.app"
+               BlueprintName = "MoneyNoted"
+               ReferencedContainer = "container:MoneyNoted.xcodeproj">
             </BuildableReference>
          </BuildActionEntry>
       </BuildActionEntries>
@@ -33,9 +33,9 @@
             <BuildableReference
                BuildableIdentifier = "primary"
                BlueprintIdentifier = "00E356ED1AD99517003FC87E"
-               BuildableName = "TraceMyMoneyTests.xctest"
-               BlueprintName = "TraceMyMoneyTests"
-               ReferencedContainer = "container:TraceMyMoney.xcodeproj">
+               BuildableName = "MoneyNotedTests.xctest"
+               BlueprintName = "MoneyNotedTests"
+               ReferencedContainer = "container:MoneyNoted.xcodeproj">
             </BuildableReference>
          </TestableReference>
       </Testables>
@@ -55,9 +55,9 @@
          <BuildableReference
             BuildableIdentifier = "primary"
             BlueprintIdentifier = "13B07F861A680F5B00A75B9A"
-            BuildableName = "TraceMyMoney.app"
-            BlueprintName = "TraceMyMoney"
-            ReferencedContainer = "container:TraceMyMoney.xcodeproj">
+            BuildableName = "MoneyNoted.app"
+            BlueprintName = "MoneyNoted"
+            ReferencedContainer = "container:MoneyNoted.xcodeproj">
          </BuildableReference>
       </BuildableProductRunnable>
    </LaunchAction>
@@ -72,9 +72,9 @@
          <BuildableReference
             BuildableIdentifier = "primary"
             BlueprintIdentifier = "13B07F861A680F5B00A75B9A"
-            BuildableName = "TraceMyMoney.app"
-            BlueprintName = "TraceMyMoney"
-            ReferencedContainer = "container:TraceMyMoney.xcodeproj">
+            BuildableName = "MoneyNoted.app"
+            BlueprintName = "MoneyNoted"
+            ReferencedContainer = "container:MoneyNoted.xcodeproj">
          </BuildableReference>
       </BuildableProductRunnable>
    </ProfileAction>

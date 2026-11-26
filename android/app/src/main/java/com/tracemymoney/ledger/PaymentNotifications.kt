@@ -38,7 +38,7 @@ object PaymentNotifications {
         if (canNotify) {
             manager.notify(id.hashCode(), NotificationCompat.Builder(context, CHANNEL)
                 .setSmallIcon(R.drawable.ic_payment_notification)
-                .setColor(ContextCompat.getColor(context, R.color.trace_navy))
+                .setColor(ContextCompat.getColor(context, R.color.moneynoted_navy))
                 .setContentTitle("Payment recorded privately")
                 .setContentText("Tap to review your latest transaction.")
                 .setVisibility(NotificationCompat.VISIBILITY_SECRET)

@@ -30,7 +30,7 @@ class SceneDelegate: RCTDefaultReactNativeFactoryDelegate, UIWindowSceneDelegate
     #endif
     
     reactNativeFactory?.startReactNative(
-      withModuleName: "TraceMyMoney",
+      withModuleName: "MoneyNoted",
       in: window,
       connectionOptions: connectionOptions
     )

@@ -285,7 +285,7 @@ class LedgerRepository private constructor(private val context: Context) {
             category.takeIf { rememberableCategory(it, demo) }
         } catch (_: Exception) {
             // A damaged optional rule must not prevent the payment from being saved.
-            android.util.Log.w("Trace", "Vendor category unavailable")
+            android.util.Log.w("MoneyNoted", "Vendor category unavailable")
             null
         }
     }
@@ -318,7 +318,7 @@ class LedgerRepository private constructor(private val context: Context) {
     fun checkBudgets() {
         // Optional alerts must never interrupt payment capture or its popup.
         try { BudgetAlerts.check(context, planning(false), preferences(), snapshotTransactions()) }
-        catch (_: Exception) { android.util.Log.w("Trace", "Budget alert check unavailable") }
+        catch (_: Exception) { android.util.Log.w("MoneyNoted", "Budget alert check unavailable") }
     }
     private fun snapshotTransactions(): List<JSONObject> = db.transactions().all().filter { !it.demo }.map { withCategory(JSONObject(cipher.decrypt(it.id, it.payload))) }
     fun resetAll() { db.runInTransaction { db.transactions().clear(); db.planning().clear(); db.vendors().clear() }; prefs.edit().clear().commit(); SmsDiagnostics(context).clear(); context.getSharedPreferences("ledger.budgetAlerts", Context.MODE_PRIVATE).edit().clear().commit() }

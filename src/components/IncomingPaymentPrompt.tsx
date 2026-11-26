@@ -360,7 +360,14 @@ export function IncomingPaymentPrompt({
                 <View style={styles.handleArea}>
                   <View style={styles.handle} />
                 </View>
-                <Text style={styles.eyebrow}>trace. / PAYMENT DETECTED</Text>
+                <Text
+                  style={styles.eyebrow}
+                  numberOfLines={1}
+                  adjustsFontSizeToFit
+                  minimumFontScale={0.85}
+                >
+                  moneynoted. / PAYMENT DETECTED
+                </Text>
                 <Text style={styles.amount}>{amount}</Text>
                 <Text style={styles.recipient} numberOfLines={2}>
                   To {payment.recipient || 'Unknown recipient'}

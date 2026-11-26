@@ -19,7 +19,7 @@ def adb(*parts, binary=False):
     return result.stdout if binary else result.stdout.decode().strip()
 if adb('shell', 'getprop', 'ro.kernel.qemu') != '1' or adb('emu', 'avd', 'name').splitlines()[0] != 'TraceMoneyMVP':
     raise SystemExit('Only the isolated TraceMoneyMVP emulator is permitted')
-sha = hashlib.sha256((ROOT / 'artifacts/trace-android-preview.apk').read_bytes()).hexdigest()
+sha = hashlib.sha256((ROOT / 'artifacts/moneynoted-android-preview.apk').read_bytes()).hexdigest()
 installed = adb('shell', 'pm', 'path', PACKAGE).splitlines()[0].removeprefix('package:')
 assert hashlib.sha256(adb('exec-out', 'su', '0', 'cat', installed, binary=True)).hexdigest() == sha
 original_blur = adb('shell', 'wm', 'disable-blur') if args.blur_disabled else ''

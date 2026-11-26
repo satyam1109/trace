@@ -1,4 +1,4 @@
-# Trace को Play Store पर डालने से पहले बाकी काम
+# MoneyNoted को Play Store पर डालने से पहले बाकी काम
 
 स्थिति: 21 नवम्बर 2026, version 0.3.2 / build 24.
 
@@ -77,7 +77,7 @@ records और app-private encryption keys हट सकते हैं। अ�
 का उपयोग है।
 
 Google चाहता है कि यह access app के मुख्य काम के लिए जरूरी हो और user को साफ
-समझ आए। Trace खर्च save कर सकती है, भले location न मिले। इसीलिए पहली release
+समझ आए। MoneyNoted खर्च save कर सकती है, भले location न मिले। इसीलिए पहली release
 में background location का औचित्य कमजोर पड़ सकता है; यह हमारा risk assessment
 है, Google की पहले से हुई rejection नहीं।
 
@@ -99,7 +99,7 @@ button दबाने पर location ली जाती है। SMS आत�
 
 SMS permission से sensitive messages तक पहुँच मिल सकती है। इसलिए user से Android
 permission मिलना ही Play Store approval नहीं है। Google को भी बताना है कि
-Trace को incoming SMS क्यों चाहिए और वह जानकारी का उपयोग कैसे करती है।
+MoneyNoted को incoming SMS क्यों चाहिए और वह जानकारी का उपयोग कैसे करती है।
 
 Google की सूची में SMS-based money management/budgeting का exception है। हमारा
 काम उसी दिशा में है। फिर भी specific app, disclosure, listing और declaration
@@ -117,7 +117,7 @@ message को पहचानने या bank से payment verify करन
 
 ## 6. Personal या Organisation account
 
-अभी यह तय करना है कि Trace किस publisher identity से जाएगी। Google financial
+अभी यह तय करना है कि MoneyNoted किस publisher identity से जाएगी। Google financial
 products/services के लिए Organisation account की जरूरत बताता है, और उसकी
 परिभाषा money management तक जाती है। केवल app offline है, इसलिए Personal account
 चलेगा—यह मान लेना सुरक्षित नहीं है। सही route पहले स्पष्ट करना चाहिए।

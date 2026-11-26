@@ -29,7 +29,7 @@ class BankSmsCorpusTest(private val case: Case) {
 
     companion object {
         @JvmStatic @Parameterized.Parameters(name = "{0}")
-        fun fixtures(): List<Array<Case>> = File(requireNotNull(System.getProperty("trace.smsFixtures")))
+        fun fixtures(): List<Array<Case>> = File(requireNotNull(System.getProperty("moneynoted.smsFixtures")))
             .readLines(Charsets.UTF_8).filter { it.isNotBlank() && !it.startsWith("#") }
             .map {
                 val columns = it.split('\t')

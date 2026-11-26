@@ -7,6 +7,7 @@ import android.os.Bundle
 import android.os.SystemClock
 import android.graphics.Rect
 import android.view.MotionEvent
+import android.view.View
 import android.view.WindowManager
 import android.view.KeyEvent
 import android.view.accessibility.AccessibilityNodeInfo
@@ -167,9 +168,20 @@ class PopupVerification(private val test: Instrumentation, private val repositor
                     // once it has stopped moving so the injected gesture
                     // cannot start above the still-translating summary.
                     Thread.sleep(650)
-                    val bounds = Rect(); find("Show payment details")!!.getBoundsInScreen(bounds)
+                    val accessibilityBounds = Rect(); find("Show payment details")!!.getBoundsInScreen(accessibilityBounds)
                     val touchTrace = mutableListOf<String>()
                     val popupWindow = (activity as PaymentPromptActivity).paymentWindow
+                    // Accessibility can retain the previous dialog's geometry
+                    // while a new card has focus. Inject against this card's
+                    // attached native summary, through Android's input system.
+                    val bounds = Rect()
+                    test.runOnMainSync {
+                        val summaries = arrayListOf<View>()
+                        popupWindow.decorView.findViewsWithText(summaries, "Show payment details", View.FIND_VIEWS_WITH_CONTENT_DESCRIPTION)
+                        val summary = summaries.first { it.contentDescription?.toString() == "Show payment details" }
+                        val location = IntArray(2); summary.getLocationOnScreen(location)
+                        bounds.set(location[0], location[1], location[0] + summary.width, location[1] + summary.height)
+                    }
                     val callback = popupWindow.callback
                     popupWindow.callback = object : android.view.Window.Callback by callback {
                         override fun dispatchTouchEvent(event: MotionEvent): Boolean {
@@ -177,13 +189,13 @@ class PopupVerification(private val test: Instrumentation, private val repositor
                             return callback.dispatchTouchEvent(event)
                         }
                     }
-                    val down = SystemClock.uptimeMillis(); val x = bounds.centerX().toFloat(); val y = bounds.top + 20f
+                    val down = SystemClock.uptimeMillis(); val x = bounds.centerX().toFloat(); val y = bounds.centerY().toFloat()
                     fun send(action: Int, at: Float) { val motion = MotionEvent.obtain(down, SystemClock.uptimeMillis(), action, x, at, 0); test.sendPointerSync(motion); motion.recycle() }
                     send(MotionEvent.ACTION_DOWN, y)
                     repeat(20) { Thread.sleep(16); send(MotionEvent.ACTION_MOVE, y + (it + 1) * 12f) }
                     send(MotionEvent.ACTION_UP, y + 240f)
                     val dismissed = until(2000) { activity.isFinishing }
-                    check(dismissed) { "Downward swipe did not close: bounds=$bounds, touch=$touchTrace, focus=${popupWindow.decorView.hasWindowFocus()}" }
+                    check(dismissed) { "Downward swipe did not close: bounds=$bounds, accessibility=$accessibilityBounds, touch=$touchTrace, focus=${popupWindow.decorView.hasWindowFocus()}" }
                     expect(dismissed && repository.find(next.getString("id")) != null, "Swiping the compact card downward dismisses it while keeping the payment saved")
                 } finally { finish(activity); finish(host) }
             }

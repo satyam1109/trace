@@ -16,7 +16,7 @@ permissions and financial calculations retain their current behavior.
   hidden amounts, narrow screens, large system text or long amounts so figures
   take priority. Figures remain native text and scale down when necessary.
 - Page titles and large rupee amounts use an on-device serif; list rows and forms
-  use the platform sans-serif. Trace branding stays in sans-serif.
+  use the platform sans-serif. MoneyNoted branding stays in sans-serif.
 - Keep 18 px section corners and existing route/fund/popup animations. Primary
   form buttons have a restrained raised edge and compress on touch. Data remains
   fully opaque and legible. App cards use solid fills and small static highlights.

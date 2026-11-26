@@ -81,7 +81,7 @@ class PopupControlsVerification(
                 PaymentNotifications.show(test.targetContext, id)
                 expect(monitor.waitForActivityWithTimeout(1600) == null, "Popup off prevents the production automatic payment activity from opening")
                 expect(repo.find(id)?.getLong("amountPaise") == 24000L, "The payment stays saved when automatic cards are disabled")
-                expect(visible("com.android.settings") && !visible("com.tracemymoney"), "Popup off keeps the previous screen visible and Trace's homepage hidden")
+                expect(visible("com.android.settings") && !visible("com.tracemymoney"), "Popup off keeps the previous screen visible and MoneyNoted's homepage hidden")
                 check(until { manager.activeNotifications.any { it.id == id.hashCode() } }) { "Private notification did not become available" }
                 val alert = manager.activeNotifications.firstOrNull { it.id == id.hashCode() }
                 expect(alert != null, "Popup off keeps the separate notification fallback")

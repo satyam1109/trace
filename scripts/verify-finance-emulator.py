@@ -10,7 +10,7 @@ def adb(*args,binary=False):
  return p.stdout if binary else p.stdout.decode(errors='replace').strip()
 if adb('shell','getprop','ro.kernel.qemu')!='1' or adb('emu','avd','name').splitlines()[0]!='TraceMoneyMVP':raise SystemExit('Only the synthetic test AVD is permitted')
 def database():
- with tempfile.TemporaryDirectory(prefix='trace-finance-check-') as folder:
+ with tempfile.TemporaryDirectory(prefix='moneynoted-finance-check-') as folder:
   target=Path(folder)/'ledger.db'
   for suffix in ['', '-wal']:
    p=subprocess.run([ADB,'-s',SERIAL,'exec-out','su','0','cat',f'/data/user/0/{PACKAGE}/databases/ledger.db{suffix}'],capture_output=True,timeout=30)
@@ -31,7 +31,7 @@ else:
  (OUT/'migration-before.json').write_text(json.dumps(prior,indent=2))
 release=ROOT/'android/app/build/outputs/apk/release/app-release.apk'
 test=ROOT/'android/app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk'
-if not args.resume:(OUT/'trace-prior-build11.apk').write_bytes((ROOT/'artifacts/trace-android-preview.apk').read_bytes())
+if not args.resume:(OUT/'trace-prior-build11.apk').write_bytes((ROOT/'artifacts/moneynoted-android-preview.apk').read_bytes())
 adb('install','-r',str(release));adb('install','-r',str(test))
 adb('shell','pm','grant',PACKAGE,'android.permission.RECEIVE_SMS');adb('shell','pm','grant',PACKAGE,'android.permission.POST_NOTIFICATIONS')
 adb('shell','appops','set',PACKAGE,'SYSTEM_ALERT_WINDOW','allow')
@@ -51,5 +51,5 @@ for phase in ['finance-prepare','finance-verify','finance-alerts','finance-envir
  for check in checks:print('PASS:',check,flush=True)
 report['apkSha256']=hashlib.sha256(release.read_bytes()).hexdigest()
 (OUT/'native-finance-check.json').write_text(json.dumps(report,indent=2))
-(ROOT/'artifacts/trace-android-preview.apk').write_bytes(release.read_bytes())
+(ROOT/'artifacts/moneynoted-android-preview.apk').write_bytes(release.read_bytes())
 print('Preserved',len(prior['rows']),'existing encrypted transactions through the upgrade.',flush=True)

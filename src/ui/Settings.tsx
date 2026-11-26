@@ -178,7 +178,7 @@ export function Settings({
               ? 'Local budget notifications are available in the Android app.'
               : snapshot?.notificationsGranted
               ? 'Allowed'
-              : 'Allow notifications to receive budget warnings while Trace is closed.'}
+              : 'Allow notifications to receive budget warnings while MoneyNoted is closed.'}
           </Copy>
           {!isBrowser && !snapshot?.notificationsGranted ? (
             <Button
@@ -200,7 +200,7 @@ export function Settings({
         <Card>
           <Icon name="lock" color={c.goldInk} size={30} />
           <Copy bold size={22}>
-            Your phone’s lock, for Trace
+            Your phone’s lock, for MoneyNoted
           </Copy>
           <Copy muted>
             Unlock with an enrolled biometric or your Android screen-lock PIN,
@@ -212,7 +212,7 @@ export function Settings({
           subtitle={
             isBrowser
               ? 'Available on Android.'
-              : 'Locks Trace when it goes into the background.'
+              : 'Locks MoneyNoted when it goes into the background.'
           }
           toggle={preferences.appLock}
           onPress={() =>
@@ -225,7 +225,7 @@ export function Settings({
           }
         />
         <Copy muted size={12}>
-          Trace does not store your PIN. While app lock is enabled, payment
+          MoneyNoted does not store your PIN. While app lock is enabled, payment
           details open inside the locked app rather than in an automatic
           floating popup. Payment capture continues.
         </Copy>
@@ -335,7 +335,7 @@ export function Settings({
             <ErrorNotice message={error} />
             <Copy>
               Android grants access to incoming SMS, including non-bank
-              messages. Trace checks supported bank messages on your device and
+              messages. MoneyNoted checks supported bank messages on your device and
               saves transaction details.
             </Copy>
             <Copy muted>
@@ -386,7 +386,7 @@ export function Settings({
           </Copy>
           <Copy muted>
             Tap Add current location in an expanded payment popup or transaction
-            details. Trace takes one approximate estimate while you are using
+            details. MoneyNoted takes one approximate estimate while you are using
             it.
           </Copy>
         </Card>
@@ -440,7 +440,7 @@ export function Settings({
             : 'Sample payments and planning data are kept separate from your real ledger.'}
         </Copy>
         <Copy muted size={12}>
-          Uninstalling Trace or clearing Android app storage removes local
+          Uninstalling MoneyNoted or clearing Android app storage removes local
           records. There is currently no cloud backup.
         </Copy>
         <Button
@@ -549,7 +549,7 @@ export function Settings({
       <View style={settingsStyles.footer}>
         <Icon name="shield" size={16} color={c.muted} />
         <Copy muted size={12}>
-          Stored on your device · Trace {appVersion}
+          Stored on your device · MoneyNoted {appVersion}
         </Copy>
       </View>
     </>

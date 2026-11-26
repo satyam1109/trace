@@ -57,7 +57,7 @@ const settingsScreens = [
 ];
 const titles: Record<string, string> = {
   privacy: 'Privacy policy',
-  home: 'trace.',
+  home: 'moneynoted.',
   history: 'History',
   analytics: 'Analytics',
   settings: 'Settings',
@@ -227,7 +227,7 @@ function WorkspaceContent() {
       await store.authenticate();
     } catch (e) {
       store.setError(
-        e instanceof Error ? e.message : 'Could not unlock Trace.',
+        e instanceof Error ? e.message : 'Could not unlock MoneyNoted.',
       );
     } finally {
       setUnlocking(false);
@@ -272,13 +272,20 @@ function WorkspaceContent() {
           style={{ maxWidth: 420, width: '100%', alignSelf: 'center', gap: 22 }}
         >
           <Icon name="lock" size={40} color={c.goldInk} />
-          <Text style={[ui.amount, { color: c.ink }]}>trace.</Text>
+          <Text
+            numberOfLines={1}
+            adjustsFontSizeToFit
+            minimumFontScale={0.6}
+            style={[ui.amount, { color: c.ink }]}
+          >
+            moneynoted.
+          </Text>
           <Copy muted>
             Your money stays private. Unlock to open your ledger.
           </Copy>
           <ErrorNotice message={store.error} />
           <Button
-            label={unlocking ? 'Unlocking…' : 'Unlock Trace'}
+            label={unlocking ? 'Unlocking…' : 'Unlock MoneyNoted'}
             disabled={unlocking}
             onPress={unlock}
           />
@@ -319,9 +326,13 @@ function WorkspaceContent() {
             </Pressable>
           ) : null}
           <Text
+            testID="app-header-title"
+            numberOfLines={homeScreen ? 1 : undefined}
+            adjustsFontSizeToFit={homeScreen}
+            minimumFontScale={0.65}
             style={{
               fontFamily: homeScreen ? undefined : fonts.display,
-              fontSize: homeScreen ? 32 : 25,
+              fontSize: homeScreen ? 26 : 25,
               lineHeight: 38,
               fontWeight: homeScreen ? '600' : '500',
               letterSpacing: homeScreen ? -1.5 : -0.7,
@@ -333,7 +344,7 @@ function WorkspaceContent() {
               ? goal?.name || 'Savings goal'
               : route.screen === 'loan'
               ? loan?.recipient || 'Lending details'
-              : titles[route.screen] || 'Trace'}
+              : titles[route.screen] || 'MoneyNoted'}
           </Text>
           {['home', 'history', 'analytics', 'budgets', 'savings'].includes(
             route.screen,
@@ -625,7 +636,7 @@ function WorkspaceContent() {
     </SafeAreaView>
   );
 }
-export default function TraceApp() {
+export default function MoneyNotedApp() {
   return (
     <SafeAreaProvider>
       <FinanceProvider>

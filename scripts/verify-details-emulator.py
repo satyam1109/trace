@@ -16,7 +16,7 @@ def adb(*args, check=True):
 
 if adb('shell', 'getprop', 'ro.kernel.qemu') != '1' or adb('emu', 'avd', 'name').splitlines()[0] != 'TraceMoneyMVP':
     raise SystemExit('Only the synthetic TraceMoneyMVP emulator is supported')
-apk = ROOT / 'artifacts/trace-android-preview.apk'
+apk = ROOT / 'artifacts/moneynoted-android-preview.apk'
 path = adb('shell', 'pm', 'path', PACKAGE).splitlines()[0].removeprefix('package:')
 installed = subprocess.run(base + ['exec-out', 'su', '0', 'cat', path], capture_output=True, timeout=30, check=True).stdout
 apk_hash = hashlib.sha256(apk.read_bytes()).hexdigest()

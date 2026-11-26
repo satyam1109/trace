@@ -31,7 +31,7 @@ native SMS popup preserves the saved category. New captures default to Expense.
 No permissions or network services were added. The browser remains a sample-data
 demo using unencrypted localStorage and defaults old demo records to Expense.
 
-Update with `adb install --no-streaming -r artifacts/trace-android-preview.apk`.
+Update with `adb install --no-streaming -r artifacts/moneynoted-android-preview.apk`.
 Do not uninstall first: an update preserves the app's records and encryption key.
 
 ## Verification
@@ -54,7 +54,7 @@ cd android
 JAVA_HOME='/Applications/Android Studio.app/Contents/jbr/Contents/Home' ./gradlew :app:testDebugUnitTest :app:assembleRelease :app:assembleDebugAndroidTest -PreactNativeArchitectures=arm64-v8a
 cd ..
 # Use the isolated TraceMoneyMVP emulator, never a physical phone for these tests:
-adb -s emulator-5580 install --no-streaming -r artifacts/trace-android-preview.apk
+adb -s emulator-5580 install --no-streaming -r artifacts/moneynoted-android-preview.apk
 adb -s emulator-5580 install --no-streaming -r android/app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk
 adb -s emulator-5580 shell am instrument -w -e phase prepare com.tracemymoney.test/com.tracemymoney.ledger.LendingVerification
 adb -s emulator-5580 shell am force-stop com.tracemymoney

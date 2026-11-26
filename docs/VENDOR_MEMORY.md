@@ -1,6 +1,6 @@
 # Remembered vendor categories — 0.2.3 / build 15
 
-Trace remembers an expense category only after an explicit category selection in the native payment popup or React Native transaction editor. Manual cash/UPI/card entries can also teach a vendor rule. Auto-save, ignoring a popup, editing a remark, migration and pre-existing categorised history do not create rules.
+MoneyNoted remembers an expense category only after an explicit category selection in the native payment popup or React Native transaction editor. Manual cash/UPI/card entries can also teach a vendor rule. Auto-save, ignoring a popup, editing a remark, migration and pre-existing categorised history do not create rules.
 
 ## Matching and persistence
 

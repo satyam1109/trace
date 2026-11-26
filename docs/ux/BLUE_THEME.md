@@ -1,6 +1,6 @@
 # Blue theme — 0.2.9 / build 21
 
-The reference-inspired treatment retains Trace's layout, local ledger and flows.
+The reference-inspired treatment retains MoneyNoted's layout, local ledger and flows.
 It uses ocean blue rather than warm paper/charcoal, with 18 px section corners,
 12 px controls and 20 px modal top corners. Circular avatars and chart segments
 keep their circular geometry. Light, Dark and System remain saved preferences.

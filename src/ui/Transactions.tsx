@@ -481,7 +481,7 @@ export function TransactionDetails({
       {confirm ? (
         <Confirm
           title="Discard this entry?"
-          copy="This removes the entry from Trace and updates its totals. Your bank payment and SMS stay unchanged."
+          copy="This removes the entry from MoneyNoted and updates its totals. Your bank payment and SMS stay unchanged."
           label="Discard entry"
           onClose={() => setConfirm(false)}
           onConfirm={async () => {

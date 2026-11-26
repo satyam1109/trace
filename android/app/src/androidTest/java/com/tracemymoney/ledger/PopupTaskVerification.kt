@@ -68,9 +68,9 @@ class PopupTaskVerification(
                     popup = monitor.waitForActivityWithTimeout(3000) ?: error("Production payment prompt did not launch")
                     val current = popup!!
                     check(until { (current as PaymentPromptActivity).paymentWindow.decorView.hasWindowFocus() })
-                    expect(current.taskId != mainTask, "$background / notification=$tapNotification: popup uses a task separate from Trace homepage")
+                    expect(current.taskId != mainTask, "$background / notification=$tapNotification: popup uses a task separate from MoneyNoted homepage")
                     expect(until { visible(behind) }, "$background / notification=$tapNotification: previous screen remains visible behind popup")
-                    expect(activityBlocks().filter { it.substringBefore('\n').contains("com.tracemymoney/.MainActivity") }.none { it.contains("mVisibleRequested=true mVisible=true") }, "$background / notification=$tapNotification: Trace homepage stays hidden")
+                    expect(activityBlocks().filter { it.substringBefore('\n').contains("com.tracemymoney/.MainActivity") }.none { it.contains("mVisibleRequested=true mVisible=true") }, "$background / notification=$tapNotification: MoneyNoted homepage stays hidden")
                     if (!tapNotification && background == "settings") {
                         expect(until(6500) { current.isDestroyed }, "Untouched isolated popup still auto-closes after five seconds")
                         popup = null

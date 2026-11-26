@@ -1,4 +1,4 @@
-# Trace UX blueprint — design proposal
+# MoneyNoted UX blueprint — design proposal
 
 Status: the expanded UX shipped in Android preview 0.2.0 / build 12. The approved
 navy dashboard is implemented in 0.2.2 / build 14. See
@@ -6,11 +6,11 @@ navy dashboard is implemented in 0.2.2 / build 14. See
 for delivered behaviour and verification. The Figma canvas remains empty because
 of the MCP tool limit. Third-party shared-expense integrations are outside scope.
 This draft covers the user's expanded feature requirements while preserving
-Trace's SMS capture, compact payment popup and lending capability. The local design screen set is a reference; the implementation keeps Home graph-free.
+MoneyNoted's SMS capture, compact payment popup and lending capability. The local design screen set is a reference; the implementation keeps Home graph-free.
 
 ## Product direction
 
-Trace should make a recorded month understandable, then make the next useful
+MoneyNoted should make a recorded month understandable, then make the next useful
 action easy. Its identity comes from an expressive spending overview, concise
 explanations backed by recorded transactions, connected drill-down and restrained
 motion. All core insights can be computed locally. An AI service is not required.
@@ -60,7 +60,7 @@ month/year picker so users are not forced to swipe through years of history.
 
 ### Home
 
-1. Compact header: Trace, reporting-month selector and hide amounts.
+1. Compact header: MoneyNoted, reporting-month selector and hide amounts.
 2. Spacious, unboxed hero: **Spent today**, with the actual local date. No chart.
 3. One row with two separate rounded panels: **Income** and **Expense**, both
    scoped to the selected month. Taps open the corresponding records.

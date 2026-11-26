@@ -28,7 +28,7 @@ The native Android popup slides upward near the bottom of the screen. It starts
 as a small rounded card with only a drag handle and the payment summary:
 
 ```text
-trace. / PAYMENT DETECTED
+moneynoted. / PAYMENT DETECTED
 ₹240.00
 To Example Cafe
 UPI · HDFC Bank · ••1234
@@ -49,7 +49,7 @@ payment. Ignoring it closes it after **five seconds**. No keyboard opens on entr
 The payment editor has no task affinity with the main app. Both automatic alerts
 and notification taps use the same isolated launch intent, with a transaction-
 specific URI so separate payments cannot reuse the wrong card. The task is hidden
-from Recents and removed when finished. It never brings the Trace launcher task
+from Recents and removed when finished. It never brings the MoneyNoted launcher task
 forward. Home or the app already in use remains visible behind the translucent
 card and returns to the foreground when the card closes. The transparent host
 avoids Android's cross-task input sink swallowing outside taps; all visible
@@ -110,7 +110,7 @@ permission, dependency, networking or rejected-SMS collection was introduced.
 Install the release APK and matching Android test APK on the isolated TraceMoneyMVP
 AVD. `python3 scripts/verify-popup-emulator.py` refuses physical phones and checks
 task isolation over Android Settings and the launcher (including an existing
-Trace task, no launcher activity, and a notification tap), compact geometry,
+MoneyNoted task, no launcher activity, and a notification tap), compact geometry,
 undimmed/non-modal flags, a real upward finger gesture,
 collapse/reopen, five/ten-second timing, automatic metadata saving, picker pause,
 Save, optional fields, lending, immediate outside/downward dismissal and encrypted

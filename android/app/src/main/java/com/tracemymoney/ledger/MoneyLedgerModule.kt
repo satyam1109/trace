@@ -55,7 +55,7 @@ class MoneyLedgerModule(context: ReactApplicationContext) : NativeMoneyLedgerSpe
     override fun authenticate(promise: Promise) { DeviceUnlock.authenticate(reactApplicationContext, reactApplicationContext.getCurrentActivity(), promise) }
 
     override fun pickDate(initial: String, promise: Promise) {
-        val activity = reactApplicationContext.getCurrentActivity() ?: run { promise.reject("PICKER_ERROR", "Open Trace to choose a date."); return }
+        val activity = reactApplicationContext.getCurrentActivity() ?: run { promise.reject("PICKER_ERROR", "Open MoneyNoted to choose a date."); return }
         activity.runOnUiThread {
             val calendar = java.util.Calendar.getInstance()
             try { val parsed = java.text.SimpleDateFormat("yyyy-MM-dd", java.util.Locale.US).apply { isLenient = false }.parse(initial); if (parsed != null) calendar.time = parsed } catch (_: Exception) { }
@@ -63,7 +63,7 @@ class MoneyLedgerModule(context: ReactApplicationContext) : NativeMoneyLedgerSpe
         }
     }
     override fun pickTime(initial: String, promise: Promise) {
-        val activity = reactApplicationContext.getCurrentActivity() ?: run { promise.reject("PICKER_ERROR", "Open Trace to choose a time."); return }
+        val activity = reactApplicationContext.getCurrentActivity() ?: run { promise.reject("PICKER_ERROR", "Open MoneyNoted to choose a time."); return }
         activity.runOnUiThread {
             val parts = initial.split(":"); val calendar = java.util.Calendar.getInstance()
             val hour = parts.getOrNull(0)?.toIntOrNull()?.coerceIn(0, 23) ?: calendar.get(java.util.Calendar.HOUR_OF_DAY)
@@ -101,7 +101,7 @@ class MoneyLedgerModule(context: ReactApplicationContext) : NativeMoneyLedgerSpe
                 return@execute
             }
             val activity = reactApplicationContext.getCurrentActivity()
-            if (activity == null) { promise.reject("LOCATION_ERROR", "Open Trace to add location."); return@execute }
+            if (activity == null) { promise.reject("LOCATION_ERROR", "Open MoneyNoted to add location."); return@execute }
             activity.runOnUiThread {
                 if (generation != locationGeneration.get()) {
                     promise.resolve(org.json.JSONObject().put("status", "cancelled").put("location", org.json.JSONObject.NULL).toString())
@@ -132,7 +132,7 @@ class MoneyLedgerModule(context: ReactApplicationContext) : NativeMoneyLedgerSpe
             if (withPackage) intent.data = Uri.parse("package:${reactApplicationContext.packageName}")
             reactApplicationContext.startActivity(intent)
             promise.resolve(null)
-        } catch (_: Exception) { promise.reject("SETTINGS_ERROR", "Open Android Settings to manage Trace location access.") }
+        } catch (_: Exception) { promise.reject("SETTINGS_ERROR", "Open Android Settings to manage MoneyNoted location access.") }
     }
     override fun openOverlaySettings(promise: Promise) {
         try {

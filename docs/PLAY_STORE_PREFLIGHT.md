@@ -1,8 +1,8 @@
-# Trace: pre-payment Google Play review
+# MoneyNoted: pre-payment Google Play review
 
 Reviewed on 20 November 2026. **Decision: HOLD — do not pay based on an assurance
 that this version will be accepted.** There is a policy route for SMS-based
-budgeting, but Google has not reviewed Trace. Local checks cannot grant that
+budgeting, but Google has not reviewed MoneyNoted. Local checks cannot grant that
 permission exception, verify the publisher's identity, or approve the listing.
 
 **21 November update:** version 0.3.1/build 23 adds the offline policy with the
@@ -45,7 +45,7 @@ was created, payment made, app submitted, support message sent or key rotated.
 | Restricted incoming-SMS permission | Eligible use case, not approved | Declare the SMS-based money-management exception. Document the core feature prominently and prepare a synthetic demonstration of consent, real receiver capture and persistence. A manual-entry fallback does not eliminate the need for approval of automatic SMS capture. |
 | Background location | Removed in 0.3.2/build 24 | The manifest no longer requests background or precise location. SMS receipt never starts capture; an explicit user action requests an approximate foreground fix. Payment saving is independent of permission or location availability. Foreground disclosures and final device validation still apply. |
 | Public privacy policy and contact | Policy and contacts added on 21 November; public hosting pending | The full text is in Settings → Privacy policy and `docs/PRIVACY_POLICY.md`, with the static copy at `public/privacy.html`. Deploy to a public HTTPS URL and enter that URL in Play Console. Keep it in sync with actual features. A bundled policy alone does not finish the store-listing requirement. |
-| Publisher/account classification | Unresolved | Google's account policy requires an organization for financial products/services, and its financial-services definition includes management of money. Do not assume a personal account is suitable merely because Trace is offline. Confirm the appropriate route before registration; use organization verification if required, including D-U-N-S and website requirements. This is a policy interpretation question, not evidence of eligibility for a personal account. |
+| Publisher/account classification | Unresolved | Google's account policy requires an organization for financial products/services, and its financial-services definition includes management of money. Do not assume a personal account is suitable merely because MoneyNoted is offline. Confirm the appropriate route before registration; use organization verification if required, including D-U-N-S and website requirements. This is a policy interpretation question, not evidence of eligibility for a personal account. |
 | Store declarations and testing | Not performed in Play Console | Complete Data safety, financial-features, age/content-rating, ads and other applicable declarations, support details and accurate screenshots. Complete account/device verification and required testing. New personal accounts, if applicable, need 12 continuous opted-in closed testers for at least 14 days before applying for production access. |
 | Overlay/popup behavior | Independent automatic-popup switch added on 21 November; policy acceptance not established | The encrypted preference controls native automatic launches; explicit review and notification fallback remain available. Still review behaviour on multiple physical devices. There is no full-screen-intent or accessibility permission in the release manifest. |
 | Development tooling advisory | One moderate advisory with six affected package entries remains | `minimatch` 10.2.6 and its TypeScript-ESLint dependents are affected by GHSA-g3hv-75wg-m249. Compatible updates did not remove it. Review a supported lint-toolchain update rather than force a major override. The affected tooling is development-only and absent from the inspected release JavaScript source map. It is not proof of a mobile exploit or an automatic Play rejection. |
@@ -79,7 +79,7 @@ was created, payment made, app submitted, support message sent or key rotated.
   that user-initiated action accurately.
 - Notifications use generic text, secret lock-screen visibility and immutable
   PendingIntents. When app lock is enabled, automatic financial popups are
-  suppressed. Authentication uses Android biometrics/device credentials; Trace
+  suppressed. Authentication uses Android biometrics/device credentials; MoneyNoted
   does not collect the device PIN. The lock is an application UI control, not a
   claim of biometric-bound encryption keys or resistance to a compromised device.
 - Android backup and device transfer are excluded. Reset controls remove local

@@ -4,9 +4,9 @@
 
 1. Expand the native payment popup, or open a saved transaction from History.
 2. Tap **Add current location**. This is optional; the payment is already saved.
-3. Allow approximate location while using Trace, if Android asks. No background
+3. Allow approximate location while using MoneyNoted, if Android asks. No background
    or precise-location permission is requested.
-4. Trace tries one bounded estimate. A recent fix can be reused if it is at most
+4. MoneyNoted tries one bounded estimate. A recent fix can be reused if it is at most
    30 seconds old; otherwise the request ends after five seconds.
 5. The result is encrypted with the entry and labelled with the time it was added.
    It is not proof of where the earlier payment happened.

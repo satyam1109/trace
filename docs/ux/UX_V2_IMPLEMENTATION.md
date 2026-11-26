@@ -1,4 +1,4 @@
-# Trace UX v2 — 0.2.0 / build 12
+# MoneyNoted UX v2 — 0.2.0 / build 12
 
 The redesigned Android application is implemented in React Native with the existing Kotlin SMS receiver. The native parser and bank registry remain unchanged.
 
@@ -14,7 +14,7 @@ Lending is excluded from consumption expenses. Repayments reduce the principal o
 
 Payment methods are labels. Generic detected card alerts remain Card · unspecified. Users can select Debit card / Credit card explicitly. Currencies are stored per entry; legacy/SMS entries remain INR. Totals filter by the chosen currency rather than converting or relabelling amounts.
 
-Settings → Appearance offers Light, Dark and System default, persisted on the device. Optional app lock uses Android's enrolled strong biometric or screen-lock credential; Trace does not create/store another PIN. While enabled, private payment notifications open the locked app and automatic financial popups are suppressed. Core SMS capture continues.
+Settings → Appearance offers Light, Dark and System default, persisted on the device. Optional app lock uses Android's enrolled strong biometric or screen-lock credential; MoneyNoted does not create/store another PIN. While enabled, private payment notifications open the locked app and automatic financial popups are suppressed. Core SMS capture continues.
 
 The compact native payment card rises from the bottom with a damped slide/scale entrance, then settles. Tap/swipe expands it. Its existing five-second untouched timeout, ten-second interaction window, optional remarks/category, immediate Save, discard confirmation and persist-before-display behaviour remain. Android reduced-motion settings are respected. Cross-window blur retains an opaque fallback; the window remains screenshot-protected.
 

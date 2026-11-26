@@ -35,7 +35,7 @@ No real messages from a user’s phone are fetched for this research.
 | Standard Chartered | SCBANK | 1 | UPI |
 | American Express | AMEXIN, AMEX | 1 | CARD |
 
-BANK means the SMS does not identify a card or UPI method. Trace does not infer
+BANK means the SMS does not identify a card or UPI method. MoneyNoted does not infer
 PhonePe, Paytm or another payment app from a generic bank message.
 
 ## Parsing changes

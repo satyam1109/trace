@@ -172,25 +172,25 @@ class PaymentPromptActivity : Activity() {
     private fun dp(value: Int) = (value * resources.displayMetrics.density).toInt()
     private fun tint(resource: Int): Int {
         val hex = when (resource) {
-        R.color.trace_navy -> if (darkPopup) "#1E242F" else "#FFFFFF"
-        R.color.trace_navy_raised -> if (darkPopup) "#2A303D" else "#E5EAF6"
-        R.color.trace_on_navy -> if (darkPopup) "#F0F4FC" else "#142441"
-        R.color.trace_gold -> if (darkPopup) "#ACC2FF" else "#2352C5"
-        R.color.trace_on_navy_muted -> if (darkPopup) "#BBC6D8" else "#4C5B73"
-        R.color.trace_danger, R.color.trace_danger_on_navy -> if (darkPopup) "#FFB7BE" else "#A53542"
+        R.color.moneynoted_navy -> if (darkPopup) "#1E242F" else "#FFFFFF"
+        R.color.moneynoted_navy_raised -> if (darkPopup) "#2A303D" else "#E5EAF6"
+        R.color.moneynoted_on_navy -> if (darkPopup) "#F0F4FC" else "#142441"
+        R.color.moneynoted_gold -> if (darkPopup) "#ACC2FF" else "#2352C5"
+        R.color.moneynoted_on_navy_muted -> if (darkPopup) "#BBC6D8" else "#4C5B73"
+        R.color.moneynoted_danger, R.color.moneynoted_danger_on_navy -> if (darkPopup) "#FFB7BE" else "#A53542"
         else -> return getColor(resource)
         }
         return Color.parseColor(hex)
     }
-    private fun text(value: String, size: Float, color: Int = tint(R.color.trace_on_navy), bold: Boolean = false) = TextView(this).apply {
+    private fun text(value: String, size: Float, color: Int = tint(R.color.moneynoted_on_navy), bold: Boolean = false) = TextView(this).apply {
         text = value; textSize = size; setTextColor(color)
         if (bold) setTypeface(typeface, Typeface.BOLD)
         setPadding(0, dp(3), 0, dp(3))
     }
     private fun field(value: String, label: String, limit: Int) = EditText(this).apply {
         setText(value); hint = label; contentDescription = label
-        setTextColor(tint(R.color.trace_on_navy)); setHintTextColor(tint(R.color.trace_on_navy_muted))
-        backgroundTintList = ColorStateList.valueOf(tint(R.color.trace_gold))
+        setTextColor(tint(R.color.moneynoted_on_navy)); setHintTextColor(tint(R.color.moneynoted_on_navy_muted))
+        backgroundTintList = ColorStateList.valueOf(tint(R.color.moneynoted_gold))
         filters = arrayOf(InputFilter.LengthFilter(limit)); textSize = 16f
         minimumHeight = dp(48)
     }
@@ -204,8 +204,8 @@ class PaymentPromptActivity : Activity() {
     }
     private fun button(label: String, primary: Boolean = false) = Button(this).apply {
         text = label; minimumHeight = dp(48); isAllCaps = false
-        background = GradientDrawable().apply { setColor(tint(if (primary) R.color.trace_gold else R.color.trace_navy_raised)); cornerRadius = dp(14).toFloat() }
-        setTextColor(if (primary) Color.parseColor(if (darkPopup) "#142441" else "#FFFFFF") else tint(R.color.trace_on_navy))
+        background = GradientDrawable().apply { setColor(tint(if (primary) R.color.moneynoted_gold else R.color.moneynoted_navy_raised)); cornerRadius = dp(14).toFloat() }
+        setTextColor(if (primary) Color.parseColor(if (darkPopup) "#142441" else "#FFFFFF") else tint(R.color.moneynoted_on_navy))
     }
 
     private fun render(record: JSONObject) {
@@ -239,17 +239,17 @@ class PaymentPromptActivity : Activity() {
         details = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL; visibility = if (expanded) View.VISIBLE else View.GONE
         }
-        summary.addView(text("trace.  /  PAYMENT DETECTED", 11f, tint(R.color.trace_on_navy_muted)))
+        summary.addView(text("moneynoted.  /  PAYMENT DETECTED", 11f, tint(R.color.moneynoted_on_navy_muted)))
         summary.addView(text(NumberFormat.getCurrencyInstance(Locale.forLanguageTag("en-IN"))
-            .format(record.getLong("amountPaise") / 100.0), 34f, tint(R.color.trace_gold)).apply { typeface = Typeface.create("serif", Typeface.NORMAL) })
+            .format(record.getLong("amountPaise") / 100.0), 34f, tint(R.color.moneynoted_gold)).apply { typeface = Typeface.create("serif", Typeface.NORMAL) })
         val suffix = record.getString("account").takeIf { it.isNotEmpty() }?.let { " · ••$it" }.orEmpty()
         summary.addView(text("To ${record.optString("recipient").ifEmpty { "Unknown recipient" }}", 14f).apply {
             maxLines = 2; ellipsize = android.text.TextUtils.TruncateAt.END
         })
-        summary.addView(text("${record.getString("method")} · ${record.getString("bank")}$suffix", 12f, tint(R.color.trace_on_navy_muted)))
-        compactCategory = text("", 13f, tint(R.color.trace_gold)).apply { contentDescription = "Payment category" }
+        summary.addView(text("${record.getString("method")} · ${record.getString("bank")}$suffix", 12f, tint(R.color.moneynoted_on_navy_muted)))
+        compactCategory = text("", 13f, tint(R.color.moneynoted_gold)).apply { contentDescription = "Payment category" }
         summary.addView(compactCategory)
-        countdown = text("", 13f, tint(R.color.trace_on_navy_muted))
+        countdown = text("", 13f, tint(R.color.moneynoted_on_navy_muted))
         countdown.accessibilityLiveRegion = View.ACCESSIBILITY_LIVE_REGION_NONE
         details.addView(countdown)
         recipient = field(state?.getString("recipient") ?: record.optString("recipient"), "Recipient (optional)", 100).apply {
@@ -257,7 +257,7 @@ class PaymentPromptActivity : Activity() {
             visibility = if (state?.getBoolean("recipientVisible") == true) View.VISIBLE else View.GONE
         }
         details.addView(recipient)
-        details.addView(text("Remarks (optional)", 13f, tint(R.color.trace_on_navy_muted)))
+        details.addView(text("Remarks (optional)", 13f, tint(R.color.moneynoted_on_navy_muted)))
         remarks = field(state?.getString("remarks") ?: record.optString("remarks"), "Payment remarks", 500).apply {
             hint = "Add a note"; minLines = 1; maxLines = 3
             inputType = android.text.InputType.TYPE_CLASS_TEXT or android.text.InputType.TYPE_TEXT_FLAG_MULTI_LINE or android.text.InputType.TYPE_TEXT_FLAG_CAP_SENTENCES
@@ -275,9 +275,9 @@ class PaymentPromptActivity : Activity() {
             samplePayment -> "Location is not collected for sample payments."
             locationSaved -> "Location already saved with this entry."
             else -> "Optional · approximate location only when you tap. Added now, not proof of where the payment happened."
-        }, 11f, tint(R.color.trace_on_navy_muted)).apply { accessibilityLiveRegion = View.ACCESSIBILITY_LIVE_REGION_POLITE }
+        }, 11f, tint(R.color.moneynoted_on_navy_muted)).apply { accessibilityLiveRegion = View.ACCESSIBILITY_LIVE_REGION_POLITE }
         details.addView(locationInfo)
-        details.addView(text("Category (optional)", 13f, tint(R.color.trace_on_navy_muted)))
+        details.addView(text("Category (optional)", 13f, tint(R.color.moneynoted_on_navy_muted)))
         categoryButton = button("").apply { contentDescription = "Choose category"; gravity = Gravity.START or Gravity.CENTER_VERTICAL }
         updateCategoryLabel()
         categoryButton.setOnClickListener { showCategory() }
@@ -289,12 +289,12 @@ class PaymentPromptActivity : Activity() {
         }
         save = button("Save", true).apply { setOnClickListener { persistDraft(true, force = true) } }
         discard = button("Discard").apply {
-            setTextColor(tint(R.color.trace_danger_on_navy)); setOnClickListener { showDiscard() }
+            setTextColor(tint(R.color.moneynoted_danger_on_navy)); setOnClickListener { showDiscard() }
         }
         details.addView(save, LinearLayout.LayoutParams(-1, dp(52)).apply { topMargin = dp(10) })
         listOf(edit, discard).forEach { buttons.addView(it, LinearLayout.LayoutParams(0, dp(48), 1f)) }
         details.addView(buttons)
-        details.addView(text("Optional details · saved privately on your phone.", 11f, tint(R.color.trace_on_navy_muted)))
+        details.addView(text("Optional details · saved privately on your phone.", 11f, tint(R.color.moneynoted_on_navy_muted)))
         card.addView(details)
         scroll = ScrollView(this).apply { isFillViewport = false; addView(card); clipToOutline = true }
         prompt.setContentView(scroll)
@@ -335,8 +335,8 @@ class PaymentPromptActivity : Activity() {
         if (disposed) return
         if (Build.VERSION.SDK_INT >= 31) paymentWindow.setBackgroundBlurRadius(if (enabled) dp(28) else 0)
         paymentWindow.setBackgroundDrawable(GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM,
-            if (enabled) intArrayOf((tint(R.color.trace_navy) and 0x00FFFFFF) or 0xE6000000.toInt(), (tint(R.color.trace_navy) and 0x00FFFFFF) or 0xEB000000.toInt())
-            else intArrayOf(tint(R.color.trace_navy), tint(R.color.trace_navy))).apply { cornerRadius = dp(18).toFloat() })
+            if (enabled) intArrayOf((tint(R.color.moneynoted_navy) and 0x00FFFFFF) or 0xE6000000.toInt(), (tint(R.color.moneynoted_navy) and 0x00FFFFFF) or 0xEB000000.toInt())
+            else intArrayOf(tint(R.color.moneynoted_navy), tint(R.color.moneynoted_navy))).apply { cornerRadius = dp(18).toFloat() })
     }
     private fun applyWindowMode() {
         if (expanded) {
@@ -463,14 +463,14 @@ class PaymentPromptActivity : Activity() {
             }.setNegativeButton("Cancel", null).create().also { dialog ->
                 dialog.setOnDismissListener { dialogOpen = false; if (!disposed && !saving) interact() }
                 dialog.show()
-                dialog.window?.setBackgroundDrawable(GradientDrawable().apply { setColor(tint(R.color.trace_navy)); cornerRadius = dp(18).toFloat() })
+                dialog.window?.setBackgroundDrawable(GradientDrawable().apply { setColor(tint(R.color.moneynoted_navy)); cornerRadius = dp(18).toFloat() })
             }
     }
     private fun showDiscard() {
         dialogOpen = true; handler.removeCallbacks(ticker)
         countdown.text = "Your payment stays saved unless you confirm discard"
         choiceDialog = AlertDialog.Builder(this, if (darkPopup) R.style.PaymentChoiceDark else R.style.PaymentChoiceLight).setTitle("Discard this entry?")
-            .setMessage("Remove this payment from Trace? This cannot be undone. Your bank payment and SMS stay unchanged.")
+            .setMessage("Remove this payment from MoneyNoted? This cannot be undone. Your bank payment and SMS stay unchanged.")
             .setNegativeButton("Keep entry", null)
             .setPositiveButton("Discard entry") { _, _ ->
                 saving = true; discardConfirmed = true; controls(false)
@@ -484,8 +484,8 @@ class PaymentPromptActivity : Activity() {
             }.create().also { dialog ->
                 dialog.setOnDismissListener { dialogOpen = false; if (!disposed && !saving) interact() }
                 dialog.show()
-                dialog.window?.setBackgroundDrawable(GradientDrawable().apply { setColor(tint(R.color.trace_navy)); cornerRadius = dp(18).toFloat() })
-                dialog.getButton(AlertDialog.BUTTON_POSITIVE).setTextColor(tint(R.color.trace_danger))
+                dialog.window?.setBackgroundDrawable(GradientDrawable().apply { setColor(tint(R.color.moneynoted_navy)); cornerRadius = dp(18).toFloat() })
+                dialog.getButton(AlertDialog.BUTTON_POSITIVE).setTextColor(tint(R.color.moneynoted_danger))
             }
     }
     private fun controls(enabled: Boolean) {

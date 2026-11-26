@@ -1,1 +1,1 @@
-export { default } from './src/ui/TraceApp';
+export { default } from './src/ui/MoneyNotedApp';

@@ -30,7 +30,7 @@ def adb(*parts, check=True):
 if not args.serial.startswith('emulator-') or adb('emu', 'avd', 'name').splitlines()[0] != 'TraceMoneyMVP':
     raise SystemExit('Only the isolated TraceMoneyMVP emulator is supported')
 
-apk_sha = hashlib.sha256((ROOT / 'artifacts/trace-android-preview.apk').read_bytes()).hexdigest()
+apk_sha = hashlib.sha256((ROOT / 'artifacts/moneynoted-android-preview.apk').read_bytes()).hexdigest()
 installed = adb('shell', 'pm', 'path', PACKAGE).splitlines()[0].removeprefix('package:')
 installed_bytes = subprocess.run(base + ['exec-out', 'su', '0', 'cat', installed], capture_output=True, check=True, timeout=30).stdout
 assert hashlib.sha256(installed_bytes).hexdigest() == apk_sha, 'Installed APK does not match the preview artifact'

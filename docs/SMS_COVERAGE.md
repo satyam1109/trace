@@ -53,7 +53,7 @@ only HDFC and ICICI have user-confirmed physical-device examples so far.
 
 ## Required workflow for a newly reported format
 
-1. Confirm that an actual SMS arrived and inspect Trace's receiver status. A
+1. Confirm that an actual SMS arrived and inspect MoneyNoted's receiver status. A
    missing popup, no SMS broadcast, paused detection and parser rejection are
    different failures.
 2. Obtain a complete redacted example, including sender ID and boilerplate after

@@ -1,10 +1,10 @@
 <resources>
-    <color name="trace_navy">#11141A</color>
-    <color name="trace_navy_raised">#1E242F</color>
-    <color name="trace_gold">#ACC2FF</color>
-    <color name="trace_paper">#F5F7FC</color>
-    <color name="trace_on_navy">#F0F4FC</color>
-    <color name="trace_on_navy_muted">#BBC6D8</color>
-    <color name="trace_danger">#A54238</color>
-    <color name="trace_danger_on_navy">#FFD2CC</color>
+    <color name="moneynoted_navy">#11141A</color>
+    <color name="moneynoted_navy_raised">#1E242F</color>
+    <color name="moneynoted_gold">#ACC2FF</color>
+    <color name="moneynoted_paper">#F5F7FC</color>
+    <color name="moneynoted_on_navy">#F0F4FC</color>
+    <color name="moneynoted_on_navy_muted">#BBC6D8</color>
+    <color name="moneynoted_danger">#A54238</color>
+    <color name="moneynoted_danger_on_navy">#FFD2CC</color>
 </resources>

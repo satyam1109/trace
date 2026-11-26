@@ -1,6 +1,6 @@
 """Replay synthetic SMS through a configured, rooted AOSP test emulator.
 
-Never targets a physical phone. Requires Trace detection, SMS, notifications and
+Never targets a physical phone. Requires MoneyNoted detection, SMS, notifications and
 overlay access already enabled. Leaves synthetic payments in the test ledger.
 """
 
@@ -57,7 +57,7 @@ def until(predicate, timeout=8):
 def rows():
     # Copy the database and WAL into a temporary directory. Only IDs and demo
     # flags are read; transaction payloads remain encrypted by Android Keystore.
-    with tempfile.TemporaryDirectory(prefix="trace-sms-") as directory:
+    with tempfile.TemporaryDirectory(prefix="moneynoted-sms-") as directory:
         path = Path(directory) / "ledger.db"
         for suffix in ("", "-wal"):
             content = adb("exec-out", "su", "0", "cat",
@@ -126,13 +126,13 @@ for permission in ("RECEIVE_SMS", "POST_NOTIFICATIONS"):
 settings = adb("shell", "su", "0", "cat",
                f"/data/user/0/{PACKAGE}/shared_prefs/ledger.settings.xml")
 if 'name="detectionEnabled" value="true"' not in settings:
-    raise SystemExit("Enable SMS detection in Trace first")
+    raise SystemExit("Enable SMS detection in MoneyNoted first")
 if 'name="locationEnabled" value="true"' in settings:
     raise SystemExit("Disable optional location for this baseline SMS replay; verify-location-emulator.py tests location separately")
 if "SYSTEM_ALERT_WINDOW: allow" not in adb("shell", "appops", "get", PACKAGE, "SYSTEM_ALERT_WINDOW"):
-    raise SystemExit("Enable floating prompts in Trace first")
+    raise SystemExit("Enable floating prompts in MoneyNoted first")
 
-apk = ROOT / "artifacts/trace-android-preview.apk"
+apk = ROOT / "artifacts/moneynoted-android-preview.apk"
 apk_hash = hashlib.sha256(apk.read_bytes()).hexdigest()
 installed_path = adb("shell", "pm", "path", PACKAGE).splitlines()[0].removeprefix("package:")
 installed_hash = hashlib.sha256(adb("exec-out", "su", "0", "cat", installed_path, binary=True)).hexdigest()

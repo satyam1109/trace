@@ -1,4 +1,4 @@
-# Test Trace on a Nothing Phone (2a)
+# Test MoneyNoted on a Nothing Phone (2a)
 
 This is a standalone, ARM64 Android test APK. It does not require Metro, a browser,
 Android Studio, mobile data or Wi-Fi to receive and parse an SMS after installation.
@@ -17,7 +17,7 @@ signed with the development key; public distribution is not configured.
 
    ```sh
    /Users/satyamsingh/Library/Android/sdk/platform-tools/adb devices -l
-   /Users/satyamsingh/Library/Android/sdk/platform-tools/adb -d install --no-streaming -r /Users/satyamsingh/Desktop/projects/tracemymoney/artifacts/trace-android-preview.apk
+   /Users/satyamsingh/Library/Android/sdk/platform-tools/adb -d install --no-streaming -r /Users/satyamsingh/Desktop/projects/tracemymoney/artifacts/moneynoted-android-preview.apk
    ```
 
    `-d` selects the physical USB device rather than the emulator. If it says
@@ -27,7 +27,7 @@ signed with the development key; public distribution is not configured.
    installed the preview on a physical Phone (2a), model A142 running Android 15,
    after the default streamed installation stalled. Installation and launch are
    verified on that phone; real bank-SMS detection still needs its acceptance test.
-5. Open **Trace** from the phone's launcher. Once installed, USB debugging can be
+5. Open **MoneyNoted** from the phone's launcher. Once installed, USB debugging can be
    turned off and the cable disconnected; SMS detection works independently.
 
 Alternatively, manually copy the APK to the phone using a file-sharing service
@@ -39,7 +39,7 @@ the exact permission error; do not grant unrelated permissions.
 
 ## Enable detection and prompts
 
-Open **Set up detection** in Trace, read the disclosure, and enable detection.
+Open **Set up detection** in MoneyNoted, read the disclosure, and enable detection.
 In **Privacy & settings**, the live workspace should show:
 
 | Setting | Value | Purpose |
@@ -49,11 +49,11 @@ In **Privacy & settings**, the live workspace should show:
 | Floating payment prompt | Enabled | Allows the payment dialog above other apps while unlocked |
 | Detection | Active (button says Pause detection) | Enables the receiver's parser and capture path |
 
-Use Trace's **Popup permission** button to open Android's special access
-settings. Enable **Display over other apps** for **Trace**. You can also search
+Use MoneyNoted's **Popup permission** button to open Android's special access
+settings. Enable **Display over other apps** for **MoneyNoted**. You can also search
 phone Settings for “Display over other apps”.
 
-Long-press **Trace** in the launcher, then choose **App info**:
+Long-press **MoneyNoted** in the launcher, then choose **App info**:
 
 - **Permissions → SMS → Allow**.
 - **Notifications → Allow notifications**. Keep the **Detected payments** channel
@@ -62,7 +62,7 @@ Long-press **Trace** in the launcher, then choose **App info**:
   version provides that option, rather than Restricted. Nothing OS labels vary;
   use Settings search if necessary. Start the first test with Battery Saver off.
 - If **Pause app activity if unused** or **Remove permissions if app is unused**
-  appears, turn that off for Trace if you intend to leave it unused for long
+  appears, turn that off for MoneyNoted if you intend to leave it unused for long
   periods while still monitoring SMS.
 
 Nothing's [background-app guidance](https://support.nothing.tech/hc/en-us/articles/27015749105809-My-apps-won-t-run-What-can-I-do)
@@ -72,24 +72,24 @@ Exact menu paths depend on the installed OS version.
 No default-SMS-app change, accessibility service or PhonePe/Paytm login is
 required. Location permission is optional and needed only if you enable location
 capture. Android's incoming-SMS permission is broad; filtering
-happens inside Trace, and there is no bank-only SMS permission. This build saves
+happens inside MoneyNoted, and there is no bank-only SMS permission. This build saves
 only parsed transaction details and does not persist raw SMS bodies.
 
 ## Verify the real SMS path on your phone
 
 The in-app **Sample payment** button tests the parser and UI, but does not prove
-that the phone delivers real SMS broadcasts to Trace.
+that the phone delivers real SMS broadcasts to MoneyNoted.
 
-1. Complete setup, switch to the live workspace, then leave Trace using Home.
+1. Complete setup, switch to the live workspace, then leave MoneyNoted using Home.
 2. After your next normal payment, confirm the **bank debit SMS** has actually
    arrived in your SMS inbox. A PhonePe/Paytm success screen alone is not the input.
-3. With the phone unlocked, look for Trace's popup or private notification.
+3. With the phone unlocked, look for MoneyNoted's popup or private notification.
    Ignore the popup for five seconds, then check the live transaction history for
    exactly one record with the same debit amount. The record is saved before the
    popup; the countdown closes the prompt.
-4. On a later payment, repeat while Trace is out of the recent-apps list. Normal
+4. On a later payment, repeat while MoneyNoted is out of the recent-apps list. Normal
    process removal differs from **Force stop**. If you use Force stop, reopen
-   Trace before expecting detection to resume.
+   MoneyNoted before expecting detection to resume.
 5. Repeat once with the screen locked: a floating dialog is deliberately not
    shown over the lock screen. Unlock and check history. Notification lock-screen
    details are intentionally private. After restarting the phone, unlock it once
@@ -149,7 +149,7 @@ The latest APK is build 11. The payment popup now starts as a compact animated b
 a dropdown including Food, Clothes, Groceries, Travel, Other and Lent money.
 In build 24, location is an explicit action: expand the popup or open transaction
 details and tap **Add current location**. Allow approximate location while using
-Trace if asked. Background and precise access are not requested, and SMS arrival
+MoneyNoted if asked. Background and precise access are not requested, and SMS arrival
 does not start a location lookup. Turn on the phone's Location setting too. An
 unavailable fix or declined permission leaves the payment saved. The capture time
 is shown because a location added later may differ from the payment place. See

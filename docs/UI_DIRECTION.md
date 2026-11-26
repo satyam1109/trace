@@ -1,6 +1,6 @@
 # Proposed UI direction
 
-Trace now uses the approved navy-and-gold palette. The broader layout proposals
+MoneyNoted now uses the approved navy-and-gold palette. The broader layout proposals
 below remain ideas for a later design pass.
 
 ## Implemented in 0.1.3 build 11

@@ -1,4 +1,4 @@
-# Dashboard research for Trace
+# Dashboard research for MoneyNoted
 
 Research checked on **22 October 2026**. The combined reference board is
 [dashboard-reference-board.png](../artifacts/dashboard-reference-board.png).
@@ -15,7 +15,7 @@ Screens are genuine publisher imagery, scaled to fit. Promotional screenshots
 can show older designs; FinArt's website dashboard visibly uses an older example.
 No accounts were created and no installed competitor app was independently tested.
 
-| App | Google Play rating | Android download band | Image shown | Useful reference for Trace |
+| App | Google Play rating | Android download band | Image shown | Useful reference for MoneyNoted |
 | --- | --- | --- | --- | --- |
 | [Money Manager / Realbyte](https://play.google.com/store/apps/details?id=com.realbyteapps.moneymanagerfree&hl=en_IN&gl=IN) | 4.6 | 10M+ | Published category report | Category totals alongside a visual breakdown |
 | [Wallet / BudgetBakers](https://play.google.com/store/apps/details?id=com.droid4you.application.wallet&hl=en_IN&gl=IN) | 4.6 | 10M+ | Published overview widgets | Separate cards for distinct financial questions |
@@ -28,11 +28,11 @@ The original image URLs, store URLs, selected screenshots and annotations are
 preserved in [sources.json](../artifacts/dashboard-research/sources.json).
 Five selected images are from Google Play; FinArt's home image is from its own
 website. The source images and brands belong to their respective owners and are
-research references, not assets for Trace's production interface. The board was
+research references, not assets for MoneyNoted's production interface. The board was
 rendered from HTML, preserving the published interfaces rather than generating
 approximations. Rebuild it with `node scripts/build-dashboard-reference.cjs`.
 
-## What Trace already has
+## What MoneyNoted already has
 
 Build 11 captures supported debit SMS before showing a compact optional editor.
 It includes manual cash entry, remarks, expense categories, a lending list,
@@ -53,7 +53,7 @@ or partial-payment state. The next dashboard should make those meanings explicit
 2. **Track lending repayments.** Add an optional due date, partial repayment and
    Mark as returned. Outstanding principal is original lending minus confirmed
    repayments. Preserve the original debit and a repayment history; repayments
-   are not another expense. Start with manual confirmation because Trace's
+   are not another expense. Start with manual confirmation because MoneyNoted's
    present receiver intentionally ignores incoming credit SMS. Never infer that
    a person repaid merely because any matching amount arrives.
 3. **Add monthly and category budgets.** Let users choose an overall monthly limit
@@ -109,4 +109,4 @@ budget, long recipient names, large fonts and hidden amounts. Update in place so
 existing records and encryption keys remain usable.
 
 This research pass adds the reference board and recommendations. It does not
-change Trace's application code, permissions, stored transactions or APK.
+change MoneyNoted's application code, permissions, stored transactions or APK.

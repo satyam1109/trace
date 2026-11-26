@@ -152,7 +152,7 @@ export const ledger = {
       {
         title: 'Automatically find your payments',
         message:
-          'Android grants access to incoming SMS, including non-bank messages. Trace checks supported bank messages on your phone and saves only transaction details. It discards OTPs and unrelated messages. No SMS is uploaded.',
+          'Android grants access to incoming SMS, including non-bank messages. MoneyNoted checks supported bank messages on your phone and saves only transaction details. It discards OTPs and unrelated messages. No SMS is uploaded.',
         buttonPositive: 'Continue',
         buttonNegative: 'Not now',
       },
