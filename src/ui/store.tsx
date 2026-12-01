@@ -53,11 +53,19 @@ export function FinanceProvider({ children }: { children: React.ReactNode }) {
     authenticating = useRef(false),
     first = useRef(true),
     currentDemo = useRef(demo),
-    last = useRef('');
+    last = useRef(''),
+    preferenceRevision = useRef(0),
+    savingPreferences = useRef(false);
   currentDemo.current = demo;
   const refresh = useCallback(async () => {
+    const revision = preferenceRevision.current;
     const next = await ledger.getSnapshot();
     if (!mounted.current) return;
+    // A snapshot queued before/during a preference save must not undo the
+    // immediate theme preview or replace a newly persisted choice.
+    if (savingPreferences.current || revision !== preferenceRevision.current) {
+      next.preferences = ref.current?.preferences;
+    }
     ref.current = next;
     const json = JSON.stringify(next);
     if (json !== last.current) {
@@ -101,12 +109,12 @@ export function FinanceProvider({ children }: { children: React.ReactNode }) {
     };
   }, [refresh]);
   const perform = useCallback(
-    async <T,>(action: () => Promise<T>): Promise<T> => {
+    async <T,>(action: () => Promise<T>, reload = true): Promise<T> => {
       if (pending.current) throw Error('A save is already in progress.');
       pending.current = true;
       try {
         const result = await action();
-        await refresh();
+        if (reload) await refresh();
         return result;
       } finally {
         pending.current = false;
@@ -151,12 +159,31 @@ export function FinanceProvider({ children }: { children: React.ReactNode }) {
       }),
     savePreferences: patch =>
       perform(async () => {
-        await ledger.savePreferences({
-          ...initialPreferences,
-          ...ref.current?.preferences,
-          ...patch,
-        });
-      }),
+        const previous = { ...initialPreferences, ...ref.current?.preferences };
+        const next = { ...previous, ...patch };
+        const themeOnly =
+          Object.keys(patch).length === 1 && patch.theme !== undefined;
+        const apply = (saved: Preferences) => {
+          if (!mounted.current || !ref.current) return;
+          const updated = { ...ref.current, preferences: saved };
+          ref.current = updated;
+          last.current = JSON.stringify(updated);
+          setSnapshot(updated);
+        };
+        preferenceRevision.current++;
+        savingPreferences.current = true;
+        if (themeOnly) apply(next);
+        try {
+          await ledger.savePreferences(next);
+          apply(next);
+        } catch (e) {
+          if (themeOnly) apply(previous);
+          throw e;
+        } finally {
+          preferenceRevision.current++;
+          savingPreferences.current = false;
+        }
+      }, false),
     create: input => perform(() => ledger.createManual(input)),
     edit: (input, categorySelected) =>
       perform(() => ledger.editTransaction(input, categorySelected)),

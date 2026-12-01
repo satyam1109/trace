@@ -64,13 +64,13 @@ export function Settings({
     [confirmReset, setConfirmReset] = useState(false),
     [name, setName] = useState(preferences.name),
     [working, setWorking] = useState(false);
-  async function run(action: () => Promise<unknown>) {
+  async function run(action: () => Promise<unknown>, reload = true) {
     if (working) return;
     setWorking(true);
     setError('');
     try {
       await action();
-      await refresh();
+      if (reload) await refresh();
     } catch (e) {
       setError(
         e instanceof Error ? e.message : 'Could not update this setting.',
@@ -92,7 +92,7 @@ export function Settings({
               theme={v}
               selected={preferences.theme === v}
               disabled={working}
-              onPress={() => run(() => savePreferences({ theme: v }))}
+              onPress={() => run(() => savePreferences({ theme: v }), false)}
             />
           ))}
         </View>
