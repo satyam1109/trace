@@ -1,7 +1,15 @@
 import DateField from './DateField';
 import React, { useEffect, useRef, useState } from 'react';
-import { Linking, Pressable, StyleSheet, Text, View } from 'react-native';
+import {
+  Linking,
+  Pressable,
+  StyleSheet,
+  Text,
+  TextInput,
+  View,
+} from 'react-native';
 import { Icon } from '../components/Icon';
+import { CategoryIcon } from '../components/CategoryIcon';
 import {
   transactionTime,
   type Transaction,
@@ -79,19 +87,19 @@ export function TransactionRow({
         style={[
           ui.iconBox,
           { backgroundColor: c.subtle },
-          quiet && { width: 36, height: 36, borderRadius: 18 },
+          { width: quiet ? 42 : 48, height: quiet ? 42 : 48, borderRadius: 14 },
         ]}
       >
-        <Icon
+        <CategoryIcon
           name={item.category === 'lent' ? 'lend' : cat.icon}
           color={
             quiet ? c.muted : item.category === 'lent' ? c.goldInk : cat.color
           }
-          size={quiet ? 19 : 24}
+          size={quiet ? 34 : 38}
         />
       </View>
-      <View style={{ flex: 1, gap: 4 }}>
-        <Copy bold={!quiet} size={quiet ? 14 : 15}>
+      <View style={{ flex: 1, minWidth: 0, gap: 5 }}>
+        <Copy bold size={quiet ? 14 : 15}>
           {item.recipient || (income ? 'Income' : 'Payment')}
         </Copy>
         <Copy size={11} muted>
@@ -109,12 +117,15 @@ export function TransactionRow({
             : methodLabels[item.method] || 'Card'}
         </Copy>
       </View>
-      <View style={{ alignItems: 'flex-end', gap: 4, maxWidth: '47%' }}>
-        <Copy
-          bold={!quiet}
-          size={quiet ? 14 : 15}
-          color={income ? c.positive : c.ink}
-        >
+      <View
+        style={{
+          alignItems: 'flex-end',
+          gap: 5,
+          maxWidth: '42%',
+          flexShrink: 0,
+        }}
+      >
+        <Copy bold size={quiet ? 14 : 15} color={income ? c.positive : c.ink}>
           {income ? '+' : '−'}
           {formatMoney(item.amountPaise, currencyOf(item))}
         </Copy>
@@ -138,7 +149,7 @@ export function TransactionRow({
       radius={18}
       contentStyle={[
         ui.setting,
-        { borderColor: c.line },
+        { borderColor: c.line, paddingVertical: 10 },
         quiet && { borderBottomWidth: 0, minHeight: 66, paddingVertical: 12 },
       ]}
     >
@@ -149,10 +160,94 @@ export function TransactionRow({
       accessibilityRole="button"
       accessibilityLabel={label}
       onPress={onPress}
-      style={[ui.setting, { borderColor: c.line }]}
+      style={[ui.setting, { borderColor: c.line, paddingVertical: 10 }]}
     >
       {content}
     </Pressable>
+  );
+}
+function TransactionKindPicker({
+  value,
+  onChange,
+}: {
+  value: TransactionCategory;
+  onChange: (v: TransactionCategory) => void;
+}) {
+  const { colors: c } = useTheme();
+  const [open, setOpen] = useState(false);
+  const options: { value: TransactionCategory; label: string }[] = [
+    { value: 'expense', label: 'Expense' },
+    { value: 'income', label: 'Income' },
+    { value: 'lent', label: 'Lent money' },
+    { value: 'transfer', label: 'Own transfer / card bill' },
+  ];
+  return (
+    <View style={{ gap: 8 }}>
+      <View style={ui.row}>
+        {options.slice(0, 2).map(option => (
+          <Pressable
+            key={option.value}
+            accessibilityRole="button"
+            accessibilityLabel={`Add ${option.label.toLowerCase()}`}
+            accessibilityState={{ selected: value === option.value }}
+            onPress={() => {
+              onChange(option.value);
+              setOpen(false);
+            }}
+            style={[
+              ui.chip,
+              {
+                flex: 1,
+                minHeight: 44,
+                alignItems: 'center',
+                backgroundColor: value === option.value ? c.gold : c.subtle,
+              },
+            ]}
+          >
+            <Copy bold color={value === option.value ? c.onAccent : c.muted}>
+              {option.label}
+            </Copy>
+          </Pressable>
+        ))}
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel="Transaction type"
+          accessibilityState={{ expanded: open }}
+          onPress={() => setOpen(!open)}
+          style={[ui.chip, { minHeight: 44, backgroundColor: c.subtle }]}
+        >
+          <Copy size={12}>
+            {value === 'lent'
+              ? 'Lent'
+              : value === 'transfer'
+              ? 'Transfer'
+              : 'More'}{' '}
+            ⌄
+          </Copy>
+        </Pressable>
+      </View>
+      {open ? (
+        <Card>
+          {options.map(option => (
+            <Pressable
+              key={option.value}
+              accessibilityRole="radio"
+              accessibilityLabel={option.label}
+              accessibilityState={{ checked: value === option.value }}
+              onPress={() => {
+                onChange(option.value);
+                setOpen(false);
+              }}
+              style={{ minHeight: 44, justifyContent: 'center' }}
+            >
+              <Copy color={value === option.value ? c.goldInk : c.ink}>
+                {option.label}
+              </Copy>
+            </Pressable>
+          ))}
+        </Card>
+      ) : null}
+    </View>
   );
 }
 export function TransactionEditor({
@@ -256,44 +351,22 @@ export function TransactionEditor({
           : 'Save expense'
       }
     >
-      <Select
-        label="Transaction type"
+      <TransactionKindPicker
         value={kind}
         onChange={v => {
           setKind(v);
           setCategorySelected(false);
           setCategory(v === 'income' ? 'income_salary' : 'uncategorised');
         }}
-        options={[
-          { value: 'expense', label: 'Expense' },
-          { value: 'income', label: 'Income' },
-          { value: 'lent', label: 'Lent money' },
-          { value: 'transfer', label: 'Own transfer / card bill' },
-        ]}
       />
       <Field
         label={`Amount (${currency})`}
         value={amount}
         onChangeText={setAmount}
         numeric
+        emphasis
         placeholder="0.00"
         maxLength={12}
-      />
-      <Field
-        label={
-          kind === 'income'
-            ? 'Received from · optional'
-            : 'Recipient · optional'
-        }
-        value={recipient}
-        onChangeText={setRecipient}
-      />
-      <Field
-        label="Remarks · optional"
-        value={remarks}
-        onChangeText={setRemarks}
-        multiline
-        maxLength={500}
       />
       <Select
         label="Category"
@@ -305,7 +378,7 @@ export function TransactionEditor({
         options={(kind === 'income'
           ? incomeCategories
           : allCategories(finance)
-        ).map(c => ({ value: c.id, label: c.name }))}
+        ).map(c => ({ value: c.id, label: c.name, icon: c.icon }))}
       />
       {kind === 'expense' ? (
         <Copy muted size={12}>
@@ -321,6 +394,24 @@ export function TransactionEditor({
           value: value as PaymentMethod,
           label,
         }))}
+      />
+      <Field
+        label={
+          kind === 'income'
+            ? 'Received from · optional'
+            : 'Recipient · optional'
+        }
+        compact
+        value={recipient}
+        onChangeText={setRecipient}
+      />
+      <Field
+        label="Remarks · optional"
+        value={remarks}
+        onChangeText={setRemarks}
+        compact
+        multiline
+        maxLength={500}
       />
       <View style={[ui.row, { alignItems: 'flex-start' }]}>
         <View style={ui.fill}>
@@ -524,7 +615,7 @@ export function History({
     ),
     [sort, setSort] = useState('newest'),
     [allDates, setAllDates] = useState(false),
-    [filters, setFilters] = useState(!!initial),
+    [filters, setFilters] = useState(false),
     [from, setFrom] = useState(initial?.from || ''),
     [to, setTo] = useState(initial?.to || '');
   const previousMonth = useRef(month);
@@ -592,32 +683,58 @@ export function History({
   );
   return (
     <>
-      <Field
-        label="Search transactions"
-        value={search}
-        onChangeText={setSearch}
-        placeholder="Payments, notes, people"
-      />
+      <View style={ui.row}>
+        <View
+          style={[
+            historyStyles.search,
+            { backgroundColor: c.surface, borderColor: c.line },
+          ]}
+        >
+          <Icon name="search" color={c.muted} size={18} />
+          <TextInput
+            accessibilityLabel="Search transactions"
+            value={search}
+            onChangeText={setSearch}
+            placeholder="Search payments"
+            placeholderTextColor={c.muted}
+            style={{
+              flex: 1,
+              minWidth: 0,
+              color: c.ink,
+              fontSize: 15,
+              paddingVertical: 10,
+            }}
+          />
+        </View>
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel="Filters & sort"
+          accessibilityState={{ expanded: filters }}
+          onPress={() => setFilters(true)}
+          style={[historyStyles.filterButton, { backgroundColor: c.subtle }]}
+        >
+          <Icon name="filters" color={c.ink} size={20} />
+        </Pressable>
+      </View>
       <PaymentMethodFilters
         value={method}
         onChange={setMethod}
         items={methodScope}
         currency={preferences.currency}
       />
-      <View style={ui.wrap}>
-        <Chip
-          label={allDates ? 'All dates' : month}
-          selected={!allDates}
-          onPress={() => setAllDates(!allDates)}
-        />
-        <Chip
-          label="Filters & sort"
-          selected={filters}
-          onPress={() => setFilters(!filters)}
-        />
-      </View>
       {filters ? (
-        <Card>
+        <Sheet
+          title="Filters & sort"
+          onClose={() => setFilters(false)}
+          footer={
+            <Button label="Show results" onPress={() => setFilters(false)} />
+          }
+        >
+          <Chip
+            label="All dates"
+            selected={allDates}
+            onPress={() => setAllDates(!allDates)}
+          />
           <Select
             label="Type"
             value={type}
@@ -682,11 +799,12 @@ export function History({
               setSearch('');
               setAllDates(false);
               setSort('newest');
+              setFilters(false);
             }}
           />
-        </Card>
+        </Sheet>
       ) : null}
-      <View style={{ gap: 5 }}>
+      <View style={{ gap: 3 }}>
         <Copy muted size={12}>
           Spent · {paymentMethodLabel(method)}
         </Copy>
@@ -697,18 +815,20 @@ export function History({
           label="Filtered history spending"
           fit
         />
-        <Copy muted size={11}>
-          {from || to
-            ? `${from || 'Start'} – ${to || 'Today'}`
-            : allDates
-            ? 'All dates'
-            : monthLabel(month)}
-          {' · '}Expenses only
-        </Copy>
+        <View style={ui.spread}>
+          <Copy muted size={11}>
+            {from || to
+              ? `${from || 'Start'} – ${to || 'Today'}`
+              : allDates
+              ? 'All dates'
+              : monthLabel(month)}
+            {' · '}Expenses only
+          </Copy>
+          <Copy muted size={12}>
+            {rows.length} {rows.length === 1 ? 'entry' : 'entries'}
+          </Copy>
+        </View>
       </View>
-      <Section
-        title={`${rows.length} ${rows.length === 1 ? 'entry' : 'entries'}`}
-      />
       {rows.length ? (
         days.map(([day, transactions]) => {
           const relative =
@@ -755,7 +875,24 @@ export function History({
   );
 }
 const historyStyles = StyleSheet.create({
-  day: { gap: 4, marginBottom: 12 },
-  heading: { paddingTop: 10, paddingBottom: 4 },
+  search: {
+    flex: 1,
+    minHeight: 46,
+    borderRadius: 12,
+    borderWidth: 1,
+    paddingHorizontal: 12,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 10,
+  },
+  filterButton: {
+    height: 46,
+    width: 46,
+    borderRadius: 12,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  day: { gap: 4, marginBottom: 4 },
+  heading: { paddingTop: 4, paddingBottom: 4 },
   entries: { paddingHorizontal: 14, borderRadius: 18 },
 });

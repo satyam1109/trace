@@ -21,7 +21,6 @@ import { StackedFunds } from './StackedFunds';
 import { TransactionRow, type HistoryFilter } from './Transactions';
 import { useFinance } from './store';
 import { GlassPanel } from './GlassSurface';
-import { SilverStack } from './SilverStack';
 import { BlueBackdrop } from './BlueBackdrop';
 import { ui, useTheme } from './theme';
 
@@ -69,6 +68,9 @@ export function Home({
     outstandingTotal = transactions
       .filter(t => t.category === 'lent' && currencyOf(t) === currency)
       .reduce((total, t) => total + outstanding(finance, t), 0);
+  const uncategorised = data.expenses.filter(
+    t => t.expenseCategory === 'uncategorised',
+  ).length;
   const stackMetrics =
     fontScale > 1.35 ||
     (width < 360 &&
@@ -77,8 +79,8 @@ export function Home({
         formatMoney(data.earned, currency).length,
       ) > 11);
   const heroSize = Math.min(
-    66,
-    (Math.min(width, 680) - 48) /
+    46,
+    (Math.min(width, 680) - 80) /
       (formatMoney(daily.spent, currency, hidden).length * 0.57),
   );
   return (
@@ -109,17 +111,11 @@ export function Home({
               value={daily.spent}
               currency={currency}
               size={heroSize}
-              weight="400"
+              weight="600"
               hidden={hidden}
               fit
             />
           </View>
-          {!hidden &&
-          fontScale <= 1.3 &&
-          width >= 360 &&
-          formatMoney(daily.spent, currency).length <= 8 ? (
-            <SilverStack />
-          ) : null}
         </View>
         <View style={styles.heroFooter}>
           <Copy color={c.heroMuted} size={12}>
@@ -332,6 +328,28 @@ export function Home({
             <Icon name="arrowUp" size={13} color={c.muted} />
           </GlassPressable>
         </View>
+        {!hidden && uncategorised > 0 ? (
+          <GlassPressable
+            label="Review uncategorised payments"
+            onPress={() =>
+              onNavigate('history', undefined, {
+                type: 'expense',
+                category: 'uncategorised',
+              })
+            }
+            light={!dark}
+            radius={12}
+            contentStyle={styles.reviewLink}
+          >
+            <Icon name="tag" size={16} color={c.goldInk} />
+            <Copy size={12} color={c.goldInk} style={ui.fill}>
+              {uncategorised}{' '}
+              {uncategorised === 1 ? 'payment needs' : 'payments need'} a
+              category
+            </Copy>
+            <Icon name="arrow" size={15} color={c.goldInk} />
+          </GlassPressable>
+        ) : null}
         {recent.length ? (
           recent.map(t =>
             hidden ? (
@@ -381,10 +399,10 @@ export function Home({
   );
 }
 const styles = StyleSheet.create({
-  dashboard: { gap: 24 },
+  dashboard: { gap: 16 },
   hero: {
     padding: 20,
-    paddingVertical: 24,
+    paddingVertical: 14,
     gap: 8,
     borderRadius: 18,
     overflow: 'hidden',
@@ -418,9 +436,9 @@ const styles = StyleSheet.create({
     gap: 12,
   },
   metricsStack: { flexDirection: 'column' },
-  metric: { flex: 1, gap: 8, padding: 16, borderRadius: 18 },
+  metric: { flex: 1, gap: 6, padding: 14, borderRadius: 18 },
   incomeArrow: { transform: [{ rotate: '180deg' }] },
-  budget: { padding: 19, borderRadius: 18, gap: 14 },
+  budget: { padding: 16, borderRadius: 18, gap: 10 },
   budgetFigures: {
     flexDirection: 'row',
     alignItems: 'baseline',
@@ -442,6 +460,13 @@ const styles = StyleSheet.create({
     gap: 4,
   },
   hiddenRow: { paddingVertical: 22 },
+  reviewLink: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 9,
+    minHeight: 48,
+    paddingVertical: 8,
+  },
   lendingLink: {
     flexDirection: 'row',
     alignItems: 'center',

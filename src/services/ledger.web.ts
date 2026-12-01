@@ -334,7 +334,7 @@ export const ledger = {
       throw new Error('Choose a supported expense category.');
     const rows = restore();
     const old = rows.find(item => item.id === id);
-    if (!old) return;
+    if (!old) throw new Error('Entry no longer exists.');
     const tx: Transaction = {
       ...old,
       recipient: recipient.trim().slice(0, 100),

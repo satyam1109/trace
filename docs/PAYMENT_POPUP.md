@@ -63,13 +63,26 @@ on a private notification can open the locked app; an automatic launch cannot.
 ## Expand when wanted
 
 Swipe upward on the summary/handle or tap it to expand. The sheet grows upward
-with a short animation and a light backdrop, revealing optional **Remarks**, a
-**Category** dropdown and **Save**. The header remains available to collapse it;
+with a short animation and a light backdrop, revealing the optional **Category**
+picker first, then **Remarks**, optional location and **Save**. The header remains available to collapse it;
 a downward swipe also collapses the expanded sheet. Collapsing preserves drafts.
-Remarks allow 500 characters. Category offers Expense (uncategorised), Food,
+Remarks allow 500 characters. Category offers Uncategorised, Food,
 Clothes, Groceries, Travel, Bills & utilities, Health, Entertainment, Other and
 Lent money. Edit still reveals the native recipient field; the browser sample's
 Edit details opens the full, untimed transaction editor.
+
+The empty category picker says **Choose category**. Food, Groceries and Travel
+shortcuts appear only while uncategorised; using one is an explicit manual
+selection and follows the same merchant-memory rules as the full chooser.
+Existing remembered categories stay selected. Merely opening or ignoring the
+picker never creates a merchant rule. The category menu uses the same soft 3D
+vector artwork as History, Analytics and budgets; Travel uses a car and
+Entertainment uses a TV. No category IDs or historical records are migrated.
+
+Save is the single primary action. Edit details and Discard are equal-width
+secondary actions with a **12dp horizontal gap** and 48dp minimum targets. Field
+groups have separate spacing, and a divider separates the editor from its actions.
+Adding location remains an explicit, optional foreground action.
 
 Opening the sheet, focusing an input, typing or interacting with controls resets
 the deadline to **ten seconds from the latest interaction**. This is an idle
@@ -77,7 +90,22 @@ window; it does not accumulate repeated extensions. A held drag pauses closing.
 The category chooser and discard confirmation pause the countdown until closed.
 Keep entry or Android Back on confirmation retains the payment.
 
-**Save** writes the optional fields and closes immediately with a short slide-out.
+**Save** immediately shows “Saving…” and disables duplicate actions. It waits only
+for the latest captured draft to be written successfully. On success, the large
+editor shrinks into a compact green-tick **Expense saved** card (or **Entry saved**
+for lending/other types), remains visible for 700ms, and slides away. Only a manual
+Save shows this acknowledgement; automatic timeout and outside dismissal stay quiet.
+Storage failures keep the editor open with a retry message and never show success.
+
+Pending intermediate drafts are coalesced, including when the Activity is closing;
+the final immutable snapshot still reaches the repository. An unchanged,
+successfully saved draft is not written again just because Save is tapped.
+
+Live remarks, recipient and location edits do not scan transaction history for
+budgets. Financial changes queue an optional, debounced budget check on a separate
+worker; outdated calculations cannot deliver notifications after a newer edit or
+reset. The worker skips history decryption when alerts are disabled or no active
+monthly/category limit exists. Optional alerts are reconciled on process restart.
 Otherwise the current fields save on expiry. Native drafts write after a 250ms
 debounce and flush on Back, outside dismissal or app switching. Reopening a
 notification preserves existing remarks/category. Configuration recreation keeps

@@ -20,7 +20,17 @@ object BudgetAlerts {
     fun markerKey(currency: String, month: String, category: String, limit: Long): String =
         java.security.MessageDigest.getInstance("SHA-256").digest("$currency:$month:$category:$limit".toByteArray(Charsets.UTF_8)).joinToString("") { "%02x".format(it) }
     private const val CHANNEL = "budget_alerts_private_v1"
-    fun check(context: Context, state: JSONObject, preferences: JSONObject, transactions: List<JSONObject>) {
+    fun needsTransactions(state: JSONObject, preferences: JSONObject): Boolean {
+        if (!preferences.optBoolean("alerts", true)) return false
+        val month = SimpleDateFormat("yyyy-MM", Locale.US).format(Date())
+        return listOf("INR", "USD", "EUR", "GBP").any { currency ->
+            val defaults = state.optJSONObject("defaults")?.optJSONObject(currency)?.takeIf { month >= it.optString("from", "9999") }
+            val plan = state.optJSONObject("months")?.optJSONObject("$currency:$month") ?: defaults
+            plan != null && (plan.optLong("budget") > 0 ||
+                plan.optJSONObject("limits")?.let { limits -> limits.keys().asSequence().any { limits.optLong(it) > 0 } } == true)
+        }
+    }
+    fun check(context: Context, state: JSONObject, preferences: JSONObject, transactions: List<JSONObject>, publish: (() -> Unit) -> Unit = { it() }) {
         if (!preferences.optBoolean("alerts", true)) return
         val month = SimpleDateFormat("yyyy-MM", Locale.US).format(Date())
         val manager = context.getSystemService(NotificationManager::class.java)
@@ -44,11 +54,13 @@ object BudgetAlerts {
                 val route = JSONObject().put("screen", "budgets").put("month", month).put("currency", currency).put("category", category)
                 val intent = Intent(context, MainActivity::class.java).putExtra("traceRoute", route.toString())
                 val pending = PendingIntent.getActivity(context, key.hashCode(), intent, PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
+                publish {
                 manager.notify(key.hashCode(), NotificationCompat.Builder(context, CHANNEL).setSmallIcon(R.drawable.ic_payment_notification)
                     .setContentTitle(if (category == "overall") "Monthly budget update" else "Category budget update")
                     .setContentText(if (highest >= 100) "A spending limit has been reached. Tap to review." else "A budget has reached $highest%. Tap to review.")
                     .setVisibility(NotificationCompat.VISIBILITY_SECRET).setContentIntent(pending).setAutoCancel(true).build())
                 markers.edit().putInt(key, highest).apply()
+                }
             }
         }
     }

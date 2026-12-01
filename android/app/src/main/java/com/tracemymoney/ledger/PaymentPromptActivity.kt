@@ -13,8 +13,8 @@ import android.app.AlertDialog
 import android.app.Dialog
 import android.content.Context
 import android.content.Intent
-import android.content.res.ColorStateList
 import android.content.res.Configuration
+import android.content.res.ColorStateList
 import android.net.Uri
 import android.graphics.Color
 import android.graphics.Typeface
@@ -32,7 +32,10 @@ import android.view.Gravity
 import android.view.View
 import android.view.WindowManager
 import android.widget.Button
+import android.widget.ArrayAdapter
+import android.widget.HorizontalScrollView
 import android.widget.EditText
+import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.ScrollView
 import android.widget.TextView
@@ -79,6 +82,14 @@ class PaymentPromptActivity : Activity() {
     private var dirty = false
     private var deadline = 0L
     private var draftRevision = 0
+    private var lastSubmittedRevision = -1
+    private var lastPersistedRevision = -1
+    private var closeAfterSave = false
+    private var manualSaveRequested = false
+    private var showingSaved = false
+    private data class Draft(val revision: Int, val recipient: String, val category: String,
+        val expenseCategory: String, val remarks: String, val categorySelected: Boolean)
+    private lateinit var drafts: PopupDraftWriter<Draft>
     private var restoredState: Bundle? = null
     private lateinit var transactionId: String
     private lateinit var repository: LedgerRepository
@@ -86,6 +97,12 @@ class PaymentPromptActivity : Activity() {
     private lateinit var recipient: EditText
     private lateinit var remarks: EditText
     private lateinit var categoryButton: Button
+    private var quickCategories: View? = null
+    private val categoryIcons = mutableMapOf(
+        "uncategorised" to "tag", "food" to "utensils", "clothes" to "shirt",
+        "groceries" to "basket", "travel" to "car", "bills" to "receipt",
+        "health" to "pill", "entertainment" to "tv", "other" to "dots"
+    )
     private lateinit var save: Button
     private lateinit var edit: Button
     private lateinit var discard: Button
@@ -97,7 +114,7 @@ class PaymentPromptActivity : Activity() {
     private lateinit var compactCategory: TextView
     private var choiceDialog: AlertDialog? = null
     private val options = mutableListOf(
-        "uncategorised" to "Expense (optional)", "food" to "Food", "clothes" to "Clothes",
+        "uncategorised" to "Uncategorised", "food" to "Food", "clothes" to "Clothes",
         "groceries" to "Groceries", "travel" to "Travel", "bills" to "Bills & utilities",
         "health" to "Health", "entertainment" to "Entertainment", "other" to "Other", "lent" to "Lent money"
     )
@@ -134,6 +151,24 @@ class PaymentPromptActivity : Activity() {
         paymentWindow.setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE or WindowManager.LayoutParams.SOFT_INPUT_STATE_ALWAYS_HIDDEN)
         transactionId = intent.getStringExtra("transactionId") ?: run { finish(); return }
         repository = LedgerRepository.get(this)
+        drafts = PopupDraftWriter(repository.executor, { draft ->
+            repository.update(transactionId, draft.recipient, draft.category, draft.expenseCategory, draft.remarks, draft.categorySelected)
+        }) { draft, error ->
+            runOnUiThread {
+                if (error == null) {
+                    lastPersistedRevision = maxOf(lastPersistedRevision, draft.revision)
+                    if (draft.revision == draftRevision) { dirty = false; categorySelected = false }
+                    if (!disposed && !closing) {
+                        saveFailed = false
+                        if (closeAfterSave && draft.revision == draftRevision) completeSave() else tick()
+                    }
+                } else if (!disposed && !closing && draft.revision == draftRevision) {
+                    lastSubmittedRevision = -1
+                    closeAfterSave = false; manualSaveRequested = false
+                    failed("Could not save changes. Tap Save to retry.")
+                }
+            }
+        }
         repository.executor.execute {
             try {
                 // An older notification must also honour a subsequently enabled app lock.
@@ -161,6 +196,7 @@ class PaymentPromptActivity : Activity() {
                 val custom = repository.planning(record?.optBoolean("demo") ?: false).optJSONArray("categories")
                 if (custom != null) for (i in 0 until custom.length()) {
                     val c = custom.getJSONObject(i); options.add(c.getString("id") to c.getString("name"))
+                    categoryIcons[c.getString("id")] = c.optString("icon", "tag")
                 }
                 runOnUiThread {
                     if (!disposed && !isDestroyed && !isFinishing && record != null) { darkPopup = useDark; render(record) } else finish()
@@ -172,11 +208,11 @@ class PaymentPromptActivity : Activity() {
     private fun dp(value: Int) = (value * resources.displayMetrics.density).toInt()
     private fun tint(resource: Int): Int {
         val hex = when (resource) {
-        R.color.moneynoted_navy -> if (darkPopup) "#1E242F" else "#FFFFFF"
-        R.color.moneynoted_navy_raised -> if (darkPopup) "#2A303D" else "#E5EAF6"
-        R.color.moneynoted_on_navy -> if (darkPopup) "#F0F4FC" else "#142441"
-        R.color.moneynoted_gold -> if (darkPopup) "#ACC2FF" else "#2352C5"
-        R.color.moneynoted_on_navy_muted -> if (darkPopup) "#BBC6D8" else "#4C5B73"
+        R.color.moneynoted_navy -> if (darkPopup) "#14283F" else "#FFFFFF"
+        R.color.moneynoted_navy_raised -> if (darkPopup) "#1B324C" else "#E5EAF6"
+        R.color.moneynoted_on_navy -> if (darkPopup) "#F1F5FC" else "#142441"
+        R.color.moneynoted_gold -> if (darkPopup) "#8EB5FF" else "#2352C5"
+        R.color.moneynoted_on_navy_muted -> if (darkPopup) "#AEBBD0" else "#4C5B73"
         R.color.moneynoted_danger, R.color.moneynoted_danger_on_navy -> if (darkPopup) "#FFB7BE" else "#A53542"
         else -> return getColor(resource)
         }
@@ -190,7 +226,11 @@ class PaymentPromptActivity : Activity() {
     private fun field(value: String, label: String, limit: Int) = EditText(this).apply {
         setText(value); hint = label; contentDescription = label
         setTextColor(tint(R.color.moneynoted_on_navy)); setHintTextColor(tint(R.color.moneynoted_on_navy_muted))
-        backgroundTintList = ColorStateList.valueOf(tint(R.color.moneynoted_gold))
+        background = GradientDrawable().apply {
+            setColor(tint(R.color.moneynoted_navy_raised)); cornerRadius = dp(12).toFloat()
+            setStroke(dp(1), if (darkPopup) 0xFF384458.toInt() else 0xFFCCD4E4.toInt())
+        }
+        setPadding(dp(14), dp(12), dp(14), dp(12))
         filters = arrayOf(InputFilter.LengthFilter(limit)); textSize = 16f
         minimumHeight = dp(48)
     }
@@ -204,6 +244,7 @@ class PaymentPromptActivity : Activity() {
     }
     private fun button(label: String, primary: Boolean = false) = Button(this).apply {
         text = label; minimumHeight = dp(48); isAllCaps = false
+        textSize = 14f; setPadding(dp(14), dp(8), dp(14), dp(8))
         background = GradientDrawable().apply { setColor(tint(if (primary) R.color.moneynoted_gold else R.color.moneynoted_navy_raised)); cornerRadius = dp(14).toFloat() }
         setTextColor(if (primary) Color.parseColor(if (darkPopup) "#142441" else "#FFFFFF") else tint(R.color.moneynoted_on_navy))
     }
@@ -241,7 +282,9 @@ class PaymentPromptActivity : Activity() {
         }
         summary.addView(text("moneynoted.  /  PAYMENT DETECTED", 11f, tint(R.color.moneynoted_on_navy_muted)))
         summary.addView(text(NumberFormat.getCurrencyInstance(Locale.forLanguageTag("en-IN"))
-            .format(record.getLong("amountPaise") / 100.0), 34f, tint(R.color.moneynoted_gold)).apply { typeface = Typeface.create("serif", Typeface.NORMAL) })
+            .format(record.getLong("amountPaise") / 100.0), 34f, tint(R.color.moneynoted_gold)).apply {
+                typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
+            })
         val suffix = record.getString("account").takeIf { it.isNotEmpty() }?.let { " · ••$it" }.orEmpty()
         summary.addView(text("To ${record.optString("recipient").ifEmpty { "Unknown recipient" }}", 14f).apply {
             maxLines = 2; ellipsize = android.text.TextUtils.TruncateAt.END
@@ -257,44 +300,71 @@ class PaymentPromptActivity : Activity() {
             visibility = if (state?.getBoolean("recipientVisible") == true) View.VISIBLE else View.GONE
         }
         details.addView(recipient)
-        details.addView(text("Remarks (optional)", 13f, tint(R.color.moneynoted_on_navy_muted)))
+        details.addView(text("Category (optional)", 13f, tint(R.color.moneynoted_on_navy_muted)),
+            LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(14) })
+        categoryButton = button("").apply {
+            contentDescription = "Choose category"; gravity = Gravity.START or Gravity.CENTER_VERTICAL
+            compoundDrawablePadding = dp(10)
+            setOnClickListener { showCategory() }
+        }
+        details.addView(categoryButton, LinearLayout.LayoutParams(-1, dp(54)).apply { topMargin = dp(6) })
+        val suggestions = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
+        listOf("food", "groceries", "travel").forEachIndexed { index, code ->
+            val label = options.first { it.first == code }.second
+            suggestions.addView(button(label).apply {
+                contentDescription = "Quick category: $label"
+                compoundDrawablePadding = dp(6)
+                setCompoundDrawables(categoryDrawable(code, 26), null, null, null)
+                setOnClickListener { chooseCategory(code) }
+            }, LinearLayout.LayoutParams(-2, dp(48)).apply { if (index > 0) marginStart = dp(8) })
+        }
+        quickCategories = HorizontalScrollView(this).apply {
+            isHorizontalScrollBarEnabled = false; addView(suggestions)
+            visibility = if (expenseCategory == "uncategorised" && category == "expense") View.VISIBLE else View.GONE
+        }
+        details.addView(quickCategories, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(8) })
+        updateCategoryLabel()
+        details.addView(text("Remarks (optional)", 13f, tint(R.color.moneynoted_on_navy_muted)),
+            LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(16) })
         remarks = field(state?.getString("remarks") ?: record.optString("remarks"), "Payment remarks", 500).apply {
             hint = "Add a note"; minLines = 1; maxLines = 3
             inputType = android.text.InputType.TYPE_CLASS_TEXT or android.text.InputType.TYPE_TEXT_FLAG_MULTI_LINE or android.text.InputType.TYPE_TEXT_FLAG_CAP_SENTENCES
         }
-        details.addView(remarks)
+        details.addView(remarks, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(6) })
         samplePayment = record.optBoolean("demo")
         locationSaved = !record.isNull("location")
         locationButton = button(if (locationSaved) "Location added" else "Add current location").apply {
             contentDescription = "Add current location"
             isEnabled = !samplePayment && !locationSaved
+            background = ColorDrawable(Color.TRANSPARENT)
+            setTextColor(tint(R.color.moneynoted_gold))
+            gravity = Gravity.START or Gravity.CENTER_VERTICAL
             setOnClickListener { addLocation() }
         }
-        details.addView(locationButton, LinearLayout.LayoutParams(-1, dp(48)).apply { topMargin = dp(10) })
+        details.addView(locationButton, LinearLayout.LayoutParams(-1, dp(48)).apply { topMargin = dp(12) })
         locationInfo = text(when {
             samplePayment -> "Location is not collected for sample payments."
             locationSaved -> "Location already saved with this entry."
-            else -> "Optional · approximate location only when you tap. Added now, not proof of where the payment happened."
+            else -> "Optional · adds your approximate location now, only when tapped."
         }, 11f, tint(R.color.moneynoted_on_navy_muted)).apply { accessibilityLiveRegion = View.ACCESSIBILITY_LIVE_REGION_POLITE }
         details.addView(locationInfo)
-        details.addView(text("Category (optional)", 13f, tint(R.color.moneynoted_on_navy_muted)))
-        categoryButton = button("").apply { contentDescription = "Choose category"; gravity = Gravity.START or Gravity.CENTER_VERTICAL }
-        updateCategoryLabel()
-        categoryButton.setOnClickListener { showCategory() }
-        details.addView(categoryButton, LinearLayout.LayoutParams(-1, dp(48)))
         watch(recipient); watch(remarks)
-        val buttons = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; setPadding(0, dp(10), 0, 0) }
-        edit = button("Edit").apply {
+        details.addView(View(this).apply {
+            background = ColorDrawable(if (darkPopup) 0xFF384458.toInt() else 0xFFCCD4E4.toInt())
+        }, LinearLayout.LayoutParams(-1, dp(1)).apply { topMargin = dp(16); bottomMargin = dp(16) })
+        val buttons = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; setPadding(0, dp(12), 0, 0) }
+        edit = button("Edit details").apply {
+            contentDescription = "Edit details"
             setOnClickListener { interact(); recipient.visibility = View.VISIBLE; resizeSheet(true); recipient.requestFocus() }
         }
         save = button("Save", true).apply { setOnClickListener { persistDraft(true, force = true) } }
         discard = button("Discard").apply {
             setTextColor(tint(R.color.moneynoted_danger_on_navy)); setOnClickListener { showDiscard() }
         }
-        details.addView(save, LinearLayout.LayoutParams(-1, dp(52)).apply { topMargin = dp(10) })
-        listOf(edit, discard).forEach { buttons.addView(it, LinearLayout.LayoutParams(0, dp(48), 1f)) }
+        details.addView(save, LinearLayout.LayoutParams(-1, dp(52)))
+        buttons.addView(edit, LinearLayout.LayoutParams(0, dp(48), 1f).apply { marginEnd = dp(6) })
+        buttons.addView(discard, LinearLayout.LayoutParams(0, dp(48), 1f).apply { marginStart = dp(6) })
         details.addView(buttons)
-        details.addView(text("Optional details · saved privately on your phone.", 11f, tint(R.color.moneynoted_on_navy_muted)))
         card.addView(details)
         scroll = ScrollView(this).apply { isFillViewport = false; addView(card); clipToOutline = true }
         prompt.setContentView(scroll)
@@ -327,6 +397,7 @@ class PaymentPromptActivity : Activity() {
         deadline = state?.getLong("deadline")?.takeIf { it > 0 } ?: (SystemClock.elapsedRealtime() + 5_000)
         tick()
         if (dirty) handler.post(draftWriter)
+        if (state?.getBoolean("manualSaving") == true) handler.post { persistDraft(true, force = true) }
     }
 
     private fun sheetWidth() = minOf((resources.displayMetrics.widthPixels * 0.92).toInt(), dp(440))
@@ -336,7 +407,7 @@ class PaymentPromptActivity : Activity() {
         if (Build.VERSION.SDK_INT >= 31) paymentWindow.setBackgroundBlurRadius(if (enabled) dp(28) else 0)
         paymentWindow.setBackgroundDrawable(GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM,
             if (enabled) intArrayOf((tint(R.color.moneynoted_navy) and 0x00FFFFFF) or 0xE6000000.toInt(), (tint(R.color.moneynoted_navy) and 0x00FFFFFF) or 0xEB000000.toInt())
-            else intArrayOf(tint(R.color.moneynoted_navy), tint(R.color.moneynoted_navy))).apply { cornerRadius = dp(18).toFloat() })
+            else intArrayOf(if (darkPopup) Color.parseColor("#203B57") else tint(R.color.moneynoted_navy), tint(R.color.moneynoted_navy))).apply { cornerRadius = dp(18).toFloat() })
     }
     private fun applyWindowMode() {
         if (expanded) {
@@ -431,10 +502,33 @@ class PaymentPromptActivity : Activity() {
 
     private fun updateCategoryLabel() {
         val code = if (category == "lent") "lent" else expenseCategory
-        val label = options.firstOrNull { it.first == code }?.second ?: "Expense"
-        categoryButton.text = "$label  ▾"
+        val label = options.firstOrNull { it.first == code }?.second ?: "Uncategorised"
+        categoryButton.text = if (code == "uncategorised") "Choose category  ▾" else "$label  ▾"
+        categoryButton.setCompoundDrawables(categoryDrawable(code), null, null, null)
+        quickCategories?.visibility = if (category == "expense" && code == "uncategorised") View.VISIBLE else View.GONE
         compactCategory.visibility = if (category == "expense" && expenseCategory != "uncategorised") View.VISIBLE else View.GONE
         compactCategory.text = label + if (rememberedCategory && !categorySelected) " · Remembered" else ""
+    }
+    private fun categoryDrawable(code: String, size: Int = 32): android.graphics.drawable.Drawable? {
+        if (code == "lent") return null
+        val resource = when (categoryIcons[code]) {
+            "utensils" -> R.drawable.category_utensils
+            "basket" -> R.drawable.category_basket
+            "shirt" -> R.drawable.category_shirt
+            "car" -> R.drawable.category_car
+            "pill" -> R.drawable.category_pill
+            "receipt" -> R.drawable.category_receipt
+            "tv" -> R.drawable.category_tv
+            "dots" -> R.drawable.category_dots
+            else -> R.drawable.category_tag
+        }
+        return getDrawable(resource)?.mutate()?.apply { setBounds(0, 0, dp(size), dp(size)) }
+    }
+    private fun chooseCategory(code: String) {
+        categorySelected = true
+        category = if (code == "lent") "lent" else "expense"
+        expenseCategory = if (code == "lent") "uncategorised" else code
+        updateCategoryLabel(); changed(); resizeSheet(true)
     }
     private fun interact() {
         if (disposed || saving || closing) return
@@ -453,13 +547,18 @@ class PaymentPromptActivity : Activity() {
         handler.removeCallbacks(ticker)
         countdown.text = "Choose a category · your payment is already saved"
         val selected = if (category == "lent") "lent" else expenseCategory
+        val adapter = object : ArrayAdapter<String>(this, android.R.layout.simple_list_item_single_choice, options.map { it.second }) {
+            override fun getView(position: Int, convertView: View?, parent: android.view.ViewGroup): View {
+                return (super.getView(position, convertView, parent) as TextView).apply {
+                    minimumHeight = dp(56); setPadding(dp(20), dp(8), dp(20), dp(8))
+                    setTextColor(tint(R.color.moneynoted_on_navy)); compoundDrawablePadding = dp(12)
+                    setCompoundDrawables(categoryDrawable(options[position].first), null, null, null)
+                }
+            }
+        }
         choiceDialog = AlertDialog.Builder(this, if (darkPopup) R.style.PaymentChoiceDark else R.style.PaymentChoiceLight).setTitle("Category (optional)")
-            .setSingleChoiceItems(options.map { it.second }.toTypedArray(), options.indexOfFirst { it.first == selected }) { dialog, which ->
-                val code = options[which].first
-                categorySelected = true
-                category = if (code == "lent") "lent" else "expense"
-                expenseCategory = if (code == "lent") "uncategorised" else code
-                updateCategoryLabel(); changed(); dialog.dismiss()
+            .setSingleChoiceItems(adapter, options.indexOfFirst { it.first == selected }) { dialog, which ->
+                chooseCategory(options[which].first); dialog.dismiss()
             }.setNegativeButton("Cancel", null).create().also { dialog ->
                 dialog.setOnDismissListener { dialogOpen = false; if (!disposed && !saving) interact() }
                 dialog.show()
@@ -490,13 +589,17 @@ class PaymentPromptActivity : Activity() {
     }
     private fun controls(enabled: Boolean) {
         listOf(recipient, remarks, categoryButton, edit, save, discard).forEach { it.isEnabled = enabled }
+        summary.isEnabled = enabled
+        ((quickCategories as? HorizontalScrollView)?.getChildAt(0) as? LinearLayout)?.let { row ->
+            for (i in 0 until row.childCount) row.getChildAt(i).isEnabled = enabled
+        }
         locationButton.isEnabled = enabled && !samplePayment && !locationSaved && !locationBusy && !locationPermissionPending
     }
     private fun tick() {
         if (disposed || saving || closing || gestureActive || dialogOpen || saveFailed || locationBusy || locationPermissionPending) return
         val remaining = deadline - SystemClock.elapsedRealtime()
         if (remaining <= 0) { persistDraft(true); return }
-        countdown.text = "Already saved · closes in ${kotlin.math.ceil(remaining / 1000.0).toInt()}s"
+        countdown.text = "Payment recorded · closes in ${kotlin.math.ceil(remaining / 1000.0).toInt()}s"
         handler.removeCallbacks(ticker); handler.postDelayed(ticker, 100)
     }
 
@@ -571,33 +674,70 @@ class PaymentPromptActivity : Activity() {
     }
     private fun failed(message: String) {
         saving = false; setExpanded(true); saveFailed = true; controls(true)
+        save.text = "Save"
         handler.removeCallbacks(ticker)
         countdown.text = message
     }
     private fun persistDraft(close: Boolean, force: Boolean = false) {
         if (disposed || saving || closing || discardConfirmed || !::recipient.isInitialized) return
         handler.removeCallbacks(draftWriter)
+        if (close) {
+            closeAfterSave = true; manualSaveRequested = force
+            saving = true; controls(false); handler.removeCallbacks(ticker)
+            save.text = "Saving…"
+            countdown.text = "Saving your changes…"
+            (getSystemService(INPUT_METHOD_SERVICE) as android.view.inputmethod.InputMethodManager)
+                .hideSoftInputFromWindow(card.windowToken, 0)
+        }
         if (!dirty && !force) {
-            if (close) { saving = true; PaymentNotifications.cancel(this, transactionId); finish() }
+            if (close) completeSave()
             return
         }
-        val revision = draftRevision
-        val name = recipient.text.toString(); val note = remarks.text.toString()
-        val kind = category; val expense = expenseCategory; val selected = categorySelected
-        if (close) { saving = true; controls(false); handler.removeCallbacks(ticker) }
-        repository.executor.execute {
-            try {
-                repository.update(transactionId, name, kind, expense, note, selected)
-                if (close) PaymentNotifications.cancel(this, transactionId)
-                runOnUiThread {
-                    if (revision == draftRevision) { dirty = false; categorySelected = false }
-                    if (!disposed) {
-                        saveFailed = false
-                        if (close) finish() else tick()
-                    }
-                }
-            } catch (_: Exception) { runOnUiThread { if (!disposed) failed("Could not save changes. Tap Save to retry.") } }
+        if (draftRevision == lastPersistedRevision) { if (close) completeSave(); return }
+        if (draftRevision == lastSubmittedRevision) return
+        lastSubmittedRevision = draftRevision
+        drafts.submit(Draft(draftRevision, recipient.text.toString(), category, expenseCategory,
+            remarks.text.toString(), categorySelected))
+    }
+    private fun completeSave() {
+        PaymentNotifications.cancel(this, transactionId)
+        if (manualSaveRequested) showSavedAcknowledgement() else finish()
+    }
+    private fun showSavedAcknowledgement() {
+        if (showingSaved || disposed || closing) return
+        showingSaved = true; expanded = false
+        summary.visibility = View.GONE; details.visibility = View.GONE
+        val green = Color.parseColor(if (darkPopup) "#70DCA4" else "#137744")
+        val feedback = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL
+            minimumHeight = dp(64); setPadding(0, dp(8), 0, dp(8))
         }
+        val tick = ImageView(this).apply {
+            setImageResource(R.drawable.ic_saved_check); imageTintList = ColorStateList.valueOf(green)
+            setPadding(dp(9), dp(9), dp(9), dp(9))
+            background = GradientDrawable().apply {
+                shape = GradientDrawable.OVAL; setColor(Color.parseColor(if (darkPopup) "#183F30" else "#E2F5EA"))
+            }
+            importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO
+        }
+        feedback.addView(tick, LinearLayout.LayoutParams(dp(42), dp(42)).apply { marginEnd = dp(12) })
+        val label = if (category == "expense") "Expense saved" else "Entry saved"
+        val words = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            addView(text(label, 16f, tint(R.color.moneynoted_on_navy), true).apply {
+                accessibilityLiveRegion = View.ACCESSIBILITY_LIVE_REGION_POLITE
+            })
+            addView(text(if (samplePayment) "Sample entry · saved on this phone" else "Saved on this phone", 12f, tint(R.color.moneynoted_on_navy_muted)))
+        }
+        feedback.addView(words, LinearLayout.LayoutParams(0, -2, 1f))
+        card.addView(feedback)
+        card.requestFocus(); applyWindowMode(); resizeSheet(true)
+        if (motionEnabled()) {
+            tick.scaleX = 0.8f; tick.scaleY = 0.8f
+            tick.animate().scaleX(1f).scaleY(1f).setDuration(180).setInterpolator(OvershootInterpolator(0.6f)).start()
+        }
+        feedback.announceForAccessibility(label)
+        handler.postDelayed({ if (!disposed && !closing) finish() }, 700)
     }
 
     override fun onSaveInstanceState(outState: Bundle) {
@@ -606,6 +746,7 @@ class PaymentPromptActivity : Activity() {
             outState.putString("category", category); outState.putString("expenseCategory", expenseCategory)
             outState.putBoolean("recipientVisible", recipient.visibility == View.VISIBLE)
             outState.putBoolean("categorySelected", categorySelected); outState.putBoolean("expanded", expanded); outState.putBoolean("dirty", dirty); outState.putLong("deadline", deadline)
+            outState.putBoolean("manualSaving", manualSaveRequested && closeAfterSave)
         }
         super.onSaveInstanceState(outState)
     }

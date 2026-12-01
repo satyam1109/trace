@@ -1,8 +1,8 @@
 /** Shared palette for the Android UI and browser demonstration. */
 export const colors = {
-  primary: '#11141A',
-  primaryRaised: '#1E242F',
-  accent: '#ACC2FF',
+  primary: '#081322',
+  primaryRaised: '#14283F',
+  accent: '#8EB5FF',
   accentInk: '#234BAC',
   accentSoft: '#E3EAFC',
   ink: '#142441',
@@ -11,8 +11,8 @@ export const colors = {
   paper: '#F5F7FC',
   surfaceMuted: '#FFFFFF',
   white: '#FFFFFF',
-  onPrimary: '#F0F4FC',
-  onPrimaryMuted: '#BBC6D8',
+  onPrimary: '#F1F5FC',
+  onPrimaryMuted: '#AEBBD0',
   onPrimaryLine: '#384458',
   danger: '#A54238',
   dangerSoft: '#F8E7E3',

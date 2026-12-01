@@ -1,12 +1,13 @@
 {
   "name": "moneynoted",
-  "version": "0.3.4",
+  "version": "0.4.0",
   "private": true,
   "scripts": {
     "generate:banks": "node scripts/generate-bank-registry.cjs",
     "generate:privacy": "node scripts/generate-privacy-policy.cjs",
+    "generate:icons": "node scripts/generate-category-art.cjs",
     "check:privacy": "node scripts/generate-privacy-policy.cjs --check",
-    "pretest": "node scripts/generate-bank-registry.cjs --check && node scripts/generate-privacy-policy.cjs --check",
+    "pretest": "node scripts/generate-bank-registry.cjs --check && node scripts/generate-privacy-policy.cjs --check && node scripts/generate-category-art.cjs --check",
     "android": "bash scripts/android.sh",
     "ios": "react-native run-ios",
     "lint": "eslint .",

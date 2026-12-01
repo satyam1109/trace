@@ -253,7 +253,7 @@ export function Donut({
           });
         }}
       >
-        <Svg width={260} height={260} viewBox="0 0 260 260">
+        <Svg width={210} height={210} viewBox="0 0 260 260">
           {items.map(item => {
             const n = (item.amount / total) * circ,
               off = offset;
@@ -282,7 +282,7 @@ export function Donut({
         <Amount
           value={total}
           currency={currency}
-          size={29}
+          size={23}
           weight="400"
           fit
           label="Category spending total"
@@ -295,12 +295,12 @@ export function Donut({
   );
 }
 const styles = StyleSheet.create({
-  donut: { alignSelf: 'center', width: 260, height: 260 },
+  donut: { alignSelf: 'center', width: 210, height: 210 },
   donutLabel: {
     position: 'absolute',
-    left: 49,
-    right: 49,
-    top: 103,
+    left: 28,
+    right: 28,
+    top: 81,
     alignItems: 'center',
     gap: 4,
   },

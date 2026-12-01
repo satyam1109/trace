@@ -126,12 +126,16 @@ test('category comparison drills into the full baseline month rather than the he
       exact: true,
     })
     .click();
+  await page
+    .getByRole('button', { name: 'Filters & sort', exact: true })
+    .click();
   await expect(
     page.getByLabel('From date · optional (YYYY-MM-DD)', { exact: true }),
   ).toHaveValue('2026-09-01');
   await expect(
     page.getByLabel('To date · optional (YYYY-MM-DD)', { exact: true }),
   ).toHaveValue('2026-09-30');
+  await page.getByRole('button', { name: 'Show results', exact: true }).click();
   await expect(
     page.getByRole('button', {
       name: 'Edit Baseline final day ₹900',
@@ -162,12 +166,16 @@ test('Categories exposes vendor details and selected-range payments while remain
   await page
     .getByRole('button', { name: 'View category payments', exact: true })
     .click();
+  await page
+    .getByRole('button', { name: 'Filters & sort', exact: true })
+    .click();
   await expect(
     page.getByLabel('From date · optional (YYYY-MM-DD)', { exact: true }),
   ).toHaveValue('2026-10-01');
   await expect(
     page.getByLabel('To date · optional (YYYY-MM-DD)', { exact: true }),
   ).toHaveValue('2026-10-25');
+  await page.getByRole('button', { name: 'Show results', exact: true }).click();
 });
 test('trend exploration reveals a value and opens the selected day', async ({
   page,
@@ -182,12 +190,16 @@ test('trend exploration reveals a value and opens the selected day', async ({
   await page
     .getByRole('button', { name: 'View selected period payments', exact: true })
     .click();
+  await page
+    .getByRole('button', { name: 'Filters & sort', exact: true })
+    .click();
   await expect(
     page.getByLabel('From date · optional (YYYY-MM-DD)', { exact: true }),
   ).toHaveValue('2026-10-25');
   await expect(
     page.getByLabel('To date · optional (YYYY-MM-DD)', { exact: true }),
   ).toHaveValue('2026-10-25');
+  await page.getByRole('button', { name: 'Show results', exact: true }).click();
   await expect(
     page.getByRole('button', { name: 'Edit Target today ₹100', exact: true }),
   ).toBeVisible();

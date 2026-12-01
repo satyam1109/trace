@@ -14,6 +14,7 @@ import {
   type ViewStyle,
 } from 'react-native';
 import { Icon } from '../components/Icon';
+import { CategoryIcon } from '../components/CategoryIcon';
 import { GlassPanel, GlassFinish, glassSurfaceStyle } from './GlassSurface';
 import { useTheme, ui, fonts } from './theme';
 import { formatMoney, type Currency } from '../finance/model';
@@ -83,7 +84,7 @@ export function Amount({
       adjustsFontSizeToFit={fit}
       minimumFontScale={0.5}
       style={{
-        fontFamily: size >= 30 ? fonts.display : undefined,
+        fontFamily: fonts.body,
         fontSize: size,
         lineHeight: Math.ceil(size * 1.25),
         fontWeight: weight,
@@ -200,6 +201,8 @@ export function Field({
   multiline = false,
   maxLength = 100,
   secure = false,
+  compact = false,
+  emphasis = false,
 }: {
   label: string;
   value: string;
@@ -209,6 +212,8 @@ export function Field({
   multiline?: boolean;
   maxLength?: number;
   secure?: boolean;
+  compact?: boolean;
+  emphasis?: boolean;
 }) {
   const { colors: c } = useTheme();
   return (
@@ -231,7 +236,10 @@ export function Field({
             backgroundColor: c.surface,
             borderColor: c.line,
             color: c.ink,
-            minHeight: multiline ? 84 : 52,
+            minHeight: emphasis ? 72 : compact ? 46 : multiline ? 84 : 52,
+            ...(emphasis
+              ? { fontSize: 32, lineHeight: 40, fontWeight: '600' as const }
+              : {}),
             textAlignVertical: multiline ? 'top' : 'center',
           },
         ]}
@@ -247,7 +255,7 @@ export function Select<T extends string>({
 }: {
   label: string;
   value: T;
-  options: { value: T; label: string }[];
+  options: { value: T; label: string; icon?: string }[];
   onChange: (v: T) => void;
 }) {
   const { colors: c } = useTheme();
@@ -266,7 +274,18 @@ export function Select<T extends string>({
           { backgroundColor: c.surface, borderColor: c.line },
         ]}
       >
-        <Copy>{options.find(o => o.value === value)?.label || value}</Copy>
+        <View style={[ui.row, ui.fill]}>
+          {options.find(o => o.value === value)?.icon ? (
+            <CategoryIcon
+              name={options.find(o => o.value === value)!.icon!}
+              size={32}
+              color={c.goldInk}
+            />
+          ) : null}
+          <Copy style={{ flexShrink: 1 }}>
+            {options.find(o => o.value === value)?.label || value}
+          </Copy>
+        </View>
         <Icon name="down" color={c.muted} size={18} />
       </Pressable>
       {open ? (
@@ -302,9 +321,17 @@ export function Select<T extends string>({
                   },
                 ]}
               >
-                <Copy color={o.value === value ? c.goldInk : c.ink}>
-                  {o.label}
-                </Copy>
+                <View style={[ui.row, ui.fill]}>
+                  {o.icon ? (
+                    <CategoryIcon name={o.icon} size={32} color={c.goldInk} />
+                  ) : null}
+                  <Copy
+                    style={{ flexShrink: 1 }}
+                    color={o.value === value ? c.goldInk : c.ink}
+                  >
+                    {o.label}
+                  </Copy>
+                </View>
                 {o.value === value ? (
                   <Icon name="check" color={c.goldInk} size={18} />
                 ) : null}
@@ -424,6 +451,7 @@ export function Setting({
   onPress,
   value,
   toggle,
+  categoryIcon = false,
 }: {
   title: string;
   subtitle?: string;
@@ -431,6 +459,7 @@ export function Setting({
   onPress?: () => void;
   value?: string;
   toggle?: boolean;
+  categoryIcon?: boolean;
 }) {
   const { colors: c } = useTheme();
   return (
@@ -446,7 +475,11 @@ export function Setting({
     >
       {icon ? (
         <View style={[ui.iconBox, { backgroundColor: c.subtle }]}>
-          <Icon name={icon} color={c.muted} />
+          {categoryIcon ? (
+            <CategoryIcon name={icon} color={c.goldInk} size={34} />
+          ) : (
+            <Icon name={icon} color={c.muted} />
+          )}
         </View>
       ) : null}
       <View style={{ flex: 1, gap: 4 }}>

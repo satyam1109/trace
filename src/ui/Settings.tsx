@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 import { isBrowser, ledger } from '../services/ledger';
 import { Icon } from '../components/Icon';
+import { CategoryIcon } from '../components/CategoryIcon';
 import { allCategories, id, type Category } from '../finance/model';
 import {
   Button,
@@ -335,8 +336,8 @@ export function Settings({
             <ErrorNotice message={error} />
             <Copy>
               Android grants access to incoming SMS, including non-bank
-              messages. MoneyNoted checks supported bank messages on your device and
-              saves transaction details.
+              messages. MoneyNoted checks supported bank messages on your device
+              and saves transaction details.
             </Copy>
             <Copy muted>
               OTPs and unrelated messages are ignored. SMS text is not uploaded.
@@ -386,8 +387,8 @@ export function Settings({
           </Copy>
           <Copy muted>
             Tap Add current location in an expanded payment popup or transaction
-            details. MoneyNoted takes one approximate estimate while you are using
-            it.
+            details. MoneyNoted takes one approximate estimate while you are
+            using it.
           </Copy>
         </Card>
         <Copy muted>
@@ -461,26 +462,29 @@ export function Settings({
       <GlassPressable
         label="Your profile"
         onPress={() => onNavigate('profile')}
-        contentStyle={settingsStyles.profile}
+        contentStyle={[
+          settingsStyles.profile,
+          { backgroundColor: c.fundSurface, paddingHorizontal: 14 },
+        ]}
         radius={18}
       >
-        <View style={[settingsStyles.avatar, { backgroundColor: c.surface }]}>
-          <Copy size={23}>
-            {preferences.name?.slice(0, 1).toUpperCase() || 'Y'}
-          </Copy>
+        <View style={[settingsStyles.avatar, { backgroundColor: c.subtle }]}>
+          <Icon name="user" color={c.goldInk} size={24} />
         </View>
         <View style={ui.fill}>
-          <Copy size={23}>{preferences.name || 'Your profile'}</Copy>
+          <Copy size={17} bold>
+            {preferences.name || 'Your profile'}
+          </Copy>
           <Copy muted size={12}>
             On this device · {preferences.currency}
           </Copy>
         </View>
         <Icon name="arrow" color={c.muted} size={18} />
       </GlassPressable>
-      <SettingsGroup title="Make it yours">
+      <SettingsGroup title="Personalise">
         <SettingsLink
           title="Appearance"
-          icon="eye"
+          icon="moon"
           value={
             preferences.theme === 'system'
               ? 'System'
@@ -492,7 +496,7 @@ export function Settings({
         />
         <SettingsLink
           title="Categories"
-          icon="bag"
+          icon="overview"
           onPress={() => onNavigate('categories')}
         />
         <SettingsLink
@@ -502,7 +506,7 @@ export function Settings({
           onPress={() => onNavigate('vendors')}
         />
       </SettingsGroup>
-      <SettingsGroup title="Planning">
+      <SettingsGroup title="Planning" tone="budgetSurface">
         <SettingsLink
           title="Budget defaults"
           icon="wallet"
@@ -516,7 +520,7 @@ export function Settings({
           onPress={() => onNavigate('alerts')}
         />
       </SettingsGroup>
-      <SettingsGroup title="Privacy & data">
+      <SettingsGroup title="Privacy & data" tone="activitySurface">
         <SettingsLink
           title="Payment detection"
           icon="shield"
@@ -524,7 +528,7 @@ export function Settings({
         />
         <SettingsLink
           title="Payment location"
-          icon="bank"
+          icon="pin"
           value="Only on tap"
           onPress={() => onNavigate('location')}
         />
@@ -558,9 +562,11 @@ export function Settings({
 function SettingsGroup({
   title,
   children,
+  tone = 'surface',
 }: {
   title: string;
   children: React.ReactNode;
+  tone?: 'surface' | 'budgetSurface' | 'activitySurface';
 }) {
   const { colors: c } = useTheme();
   return (
@@ -569,7 +575,7 @@ function SettingsGroup({
         {title}
       </Copy>
       <GlassPanel
-        style={[settingsStyles.groupBody, { backgroundColor: c.surface }]}
+        style={[settingsStyles.groupBody, { backgroundColor: c[tone] }]}
       >
         {children}
       </GlassPanel>
@@ -729,13 +735,13 @@ const settingsStyles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: 14,
-    paddingVertical: 15,
+    paddingVertical: 8,
     marginBottom: 8,
   },
   avatar: {
-    width: 58,
-    height: 58,
-    borderRadius: 29,
+    width: 42,
+    height: 42,
+    borderRadius: 14,
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -748,8 +754,8 @@ const settingsStyles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: 9,
-    minHeight: 60,
-    paddingVertical: 14,
+    minHeight: 50,
+    paddingVertical: 10,
     paddingRight: 3,
   },
   footer: {
@@ -830,6 +836,7 @@ function Categories() {
           key={c.id}
           title={c.name}
           icon={c.icon}
+          categoryIcon
           value={c.id.startsWith('custom_') ? 'Edit' : 'Built-in'}
           onPress={c.id.startsWith('custom_') ? () => setEditing(c) : undefined}
         />
@@ -881,8 +888,8 @@ function CategoryEditor({
 }) {
   const { finance, saveFinance } = useFinance();
   const [name, setName] = useState(category?.name || ''),
-    [icon, setIcon] = useState(category?.icon || 'wallet'),
-    [color, setColor] = useState(category?.color || '#C7A15A');
+    [icon, setIcon] = useState(category?.icon || 'tag'),
+    [color, setColor] = useState(category?.color || '#8F9FC4');
   return (
     <FormSheet
       title={category ? 'Edit category' : 'New category'}
@@ -924,15 +931,23 @@ function CategoryEditor({
         value={icon}
         onChange={setIcon}
         options={[
-          { value: 'wallet', label: 'Wallet' },
-          { value: 'coffee', label: 'Food' },
-          { value: 'bag', label: 'Shopping' },
+          { value: 'tag', label: 'Tag' },
+          { value: 'utensils', label: 'Food' },
+          { value: 'basket', label: 'Groceries' },
+          { value: 'shirt', label: 'Clothes' },
           { value: 'car', label: 'Travel' },
-          { value: 'shield', label: 'Health' },
+          { value: 'pill', label: 'Health' },
           { value: 'leaf', label: 'Lifestyle' },
-          { value: 'phone', label: 'Bills' },
-          { value: 'play', label: 'Entertainment' },
-        ]}
+          { value: 'receipt', label: 'Bills' },
+          { value: 'tv', label: 'Entertainment' },
+          { value: 'dots', label: 'Other' },
+          // Existing custom categories retain their saved icon until edited.
+          ...(['wallet', 'coffee', 'bag', 'shield', 'phone', 'play'].includes(
+            icon,
+          )
+            ? [{ value: icon, label: 'Current icon' }]
+            : []),
+        ].map(option => ({ ...option, icon: option.value }))}
       />
       <Section title="Category colour" />
       <View style={ui.wrap}>
@@ -960,7 +975,7 @@ function CategoryEditor({
       </View>
       <Card>
         <View style={ui.row}>
-          <Icon name={icon} color={color} />
+          <CategoryIcon name={icon} color={color} />
           <Copy bold>{name || 'Your category'}</Copy>
         </View>
       </Card>

@@ -16,8 +16,26 @@ const readVendors = (page: Page) =>
     JSON.parse(localStorage.getItem('trace.vendor-rules.demo.v1') || '{}'),
   );
 async function select(page: Page, label: string, value: string) {
+  const historyFilter = [
+    'Filter payment method',
+    'Filter category',
+    'Sort transactions',
+    'Type',
+  ].includes(label);
+  if (
+    historyFilter &&
+    !(await page.getByRole('button', { name: label, exact: true }).isVisible())
+  ) {
+    await page
+      .getByRole('button', { name: 'Filters & sort', exact: true })
+      .click();
+  }
   await page.getByRole('button', { name: label, exact: true }).click();
   await page.getByRole('radio', { name: value, exact: true }).click();
+  if (historyFilter)
+    await page
+      .getByRole('button', { name: 'Show results', exact: true })
+      .click();
 }
 async function home(page: Page) {
   await page.getByRole('button', { name: 'Home', exact: true }).click();
@@ -150,8 +168,27 @@ test('today spending updates after an entry, stays independent of the selected m
       exact: true,
     })
     .click();
+  const previousSpent = await page.evaluate(
+    ({ year, month }) =>
+      JSON.parse(localStorage.getItem('trace.browser-demo.v1') || '[]')
+        .filter((t: any) => {
+          const d = new Date(t.transactionAt ?? t.receivedAt);
+          return (
+            t.category === 'expense' &&
+            (t.currency || 'INR') === 'INR' &&
+            d.getFullYear() === year &&
+            d.getMonth() === month
+          );
+        })
+        .reduce((n: number, t: any) => n + t.amountPaise, 0),
+    { year: previous.getFullYear(), month: previous.getMonth() },
+  );
   await expect(page.getByLabel('Monthly expenses', { exact: true })).toHaveText(
-    '₹0',
+    new Intl.NumberFormat('en-IN', {
+      style: 'currency',
+      currency: 'INR',
+      maximumFractionDigits: previousSpent % 100 === 0 ? 0 : 2,
+    }).format(previousSpent / 100),
   );
   await expect(page.getByLabel("Today's expenses", { exact: true })).toHaveText(
     expected,
@@ -210,10 +247,18 @@ test('manual income, expenses and transfers produce correct totals after reload'
   page,
 }) => {
   const before = await readEntries(page),
-    spent = before.reduce(
-      (s: number, t: any) => s + (t.category === 'expense' ? t.amountPaise : 0),
-      0,
-    );
+    spent = before.reduce((s: number, t: any) => {
+      const d = new Date(t.transactionAt ?? t.receivedAt);
+      const now = new Date();
+      return (
+        s +
+        (t.category === 'expense' &&
+        d.getFullYear() === now.getFullYear() &&
+        d.getMonth() === now.getMonth()
+          ? t.amountPaise
+          : 0)
+      );
+    }, 0);
   await add(page, '60000', 'October salary', 'Income', 'Salary');
   await add(page, '787.34', 'Cash lunch', 'Expense', 'Food & drink');
   await add(page, '1000', 'Card repayment', 'Own transfer / card bill');
@@ -489,6 +534,32 @@ test('analytics renders actual daily/weekly/monthly data and empty month compari
     page.getByText('Budget vs actual', { exact: true }),
   ).toBeVisible();
   await page.getByRole('tab', { name: 'Compare', exact: true }).click();
+  await page
+    .getByRole('button', { name: 'Choose comparison month', exact: true })
+    .click();
+  const baseline = new Date(
+    new Date().getFullYear(),
+    new Date().getMonth() - 1,
+    1,
+  );
+  const emptyMonth = new Date(
+    new Date().getFullYear(),
+    new Date().getMonth() - 2,
+    1,
+  );
+  if (emptyMonth.getFullYear() !== baseline.getFullYear())
+    await page
+      .getByRole('button', { name: 'Previous year', exact: true })
+      .click();
+  await page
+    .getByRole('button', {
+      name: emptyMonth.toLocaleDateString('en-IN', {
+        month: 'long',
+        year: 'numeric',
+      }),
+      exact: true,
+    })
+    .click();
   await expect(
     page.getByText(/A comparison needs two months with recorded expenses/),
   ).toBeVisible();
@@ -559,7 +630,12 @@ test('popup optional edits extend time, category selection pauses it and Save pe
   await page.clock.fastForward(6000);
   await expect(page.getByTestId('incoming-payment-popup')).toBeVisible();
   await page.getByRole('button', { name: 'Save now', exact: true }).click();
-  await page.clock.runFor(400);
+  await expect(
+    page.getByRole('alert', { name: 'Expense saved', exact: true }),
+  ).toBeVisible();
+  // Success is acknowledged only after the edited record exists in storage.
+  expect((await readEntries(page))[0].remarks).toBe('Dinner with friends');
+  await page.clock.runFor(1000);
   await expect(page.getByTestId('incoming-payment-popup')).toHaveCount(0);
   const rows = await readEntries(page);
   expect(rows[0]).toMatchObject({
@@ -580,6 +656,54 @@ test('untouched payment popup closes automatically and retains the captured amou
     remarks: '',
     expenseCategory: 'uncategorised',
   });
+});
+test('popup Save never acknowledges a failed write and keeps remarks available for retry', async ({
+  page,
+}) => {
+  await popup(page);
+  await page
+    .getByRole('button', { name: 'Show payment details', exact: true })
+    .click();
+  await page
+    .getByRole('textbox', { name: 'Popup remarks', exact: true })
+    .fill('Keep these remarks');
+  await page.evaluate(() => {
+    const rows = JSON.parse(
+      localStorage.getItem('trace.browser-demo.v1') || '[]',
+    );
+    localStorage.setItem('save-test-missing-entry', JSON.stringify(rows[0]));
+    localStorage.setItem(
+      'trace.browser-demo.v1',
+      JSON.stringify(rows.slice(1)),
+    );
+  });
+  await page.getByRole('button', { name: 'Save now', exact: true }).click();
+  await expect(
+    page.getByText('Entry no longer exists.', { exact: true }),
+  ).toBeVisible();
+  await expect(
+    page.getByRole('alert', { name: 'Expense saved', exact: true }),
+  ).toHaveCount(0);
+  await expect(
+    page.getByRole('textbox', { name: 'Popup remarks', exact: true }),
+  ).toHaveValue('Keep these remarks');
+  await page.evaluate(() => {
+    const rows = JSON.parse(
+      localStorage.getItem('trace.browser-demo.v1') || '[]',
+    );
+    const restored = JSON.parse(
+      localStorage.getItem('save-test-missing-entry')!,
+    );
+    localStorage.setItem(
+      'trace.browser-demo.v1',
+      JSON.stringify([restored, ...rows]),
+    );
+  });
+  await page.getByRole('button', { name: 'Save now', exact: true }).click();
+  await expect(
+    page.getByRole('alert', { name: 'Expense saved', exact: true }),
+  ).toBeVisible();
+  expect((await readEntries(page))[0].remarks).toBe('Keep these remarks');
 });
 
 test('custom analytics dates filter the actual trend and total, including a one-day range', async ({
@@ -658,9 +782,13 @@ test('dashboard sections drill into the right records and glass feedback respect
     true,
   );
   await page.mouse.up();
+  await page
+    .getByRole('button', { name: 'Filters & sort', exact: true })
+    .click();
   await expect(
     page.getByRole('button', { name: 'Type', exact: true }),
   ).toContainText('Expense');
+  await page.getByRole('button', { name: 'Show results', exact: true }).click();
   await home(page);
   await page
     .getByRole('button', { name: "View today's expenses", exact: true })
@@ -670,12 +798,16 @@ test('dashboard sections drill into the right records and glass feedback respect
     2,
     '0',
   )}-${String(now.getDate()).padStart(2, '0')}`;
+  await page
+    .getByRole('button', { name: 'Filters & sort', exact: true })
+    .click();
   await expect(
     page.getByLabel('From date · optional (YYYY-MM-DD)', { exact: true }),
   ).toHaveValue(key);
   await expect(
     page.getByLabel('To date · optional (YYYY-MM-DD)', { exact: true }),
   ).toHaveValue(key);
+  await page.getByRole('button', { name: 'Show results', exact: true }).click();
   await home(page);
   await page
     .getByRole('button', { name: 'View monthly income', exact: true })
@@ -758,7 +890,7 @@ test('vendor memory starts only after manual selection and repeat popups keep th
     .click();
   await page.getByRole('radio', { name: 'Groceries', exact: true }).click();
   await page.getByRole('button', { name: 'Save now', exact: true }).click();
-  await page.clock.runFor(400);
+  await page.clock.runFor(1000);
   const learned = await readVendors(page);
   expect(Object.keys(learned)).toEqual(['blue tokai']);
   expect(learned['blue tokai'].category).toBe('groceries');

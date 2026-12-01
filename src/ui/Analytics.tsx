@@ -1,6 +1,7 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Animated, Platform, Pressable, StyleSheet, View } from 'react-native';
 import { Icon } from '../components/Icon';
+import { CategoryIcon } from '../components/CategoryIcon';
 import {
   analyticsCategories,
   categoryChanges,
@@ -561,16 +562,25 @@ export function Analytics({
                 <Amount
                   value={data.spent}
                   currency={currency}
-                  size={50}
-                  weight="400"
+                  size={38}
+                  weight="600"
                   fit
                   label="Spending in selected range"
                 />
-                <Button
-                  label="View filtered payments"
-                  secondary
+                <Pressable
+                  accessibilityRole="button"
+                  accessibilityLabel="View filtered payments"
                   onPress={() => history(range)}
-                />
+                  style={{
+                    minHeight: 40,
+                    justifyContent: 'center',
+                    alignSelf: 'flex-start',
+                  }}
+                >
+                  <Copy size={13} color={c.goldInk}>
+                    View payments →
+                  </Copy>
+                </Pressable>
                 {!customRange &&
                 overviewComparison.hasCurrent &&
                 overviewComparison.hasPrevious ? (
@@ -768,7 +778,11 @@ export function Analytics({
                             { backgroundColor: cat.color + '22' },
                           ]}
                         >
-                          <Icon name={cat.icon} color={cat.color} size={20} />
+                          <CategoryIcon
+                            name={cat.icon}
+                            color={cat.color}
+                            size={32}
+                          />
                         </View>
                         <View style={[ui.fill, s.stackSmall]}>
                           <View style={s.spread}>
@@ -835,7 +849,21 @@ export function Analytics({
                         ]}
                         onPress={() => setSelectedCategory(cat.id)}
                       >
-                        <View style={[s.dot, { backgroundColor: cat.color }]} />
+                        <View style={{ alignItems: 'center', gap: 3 }}>
+                          <CategoryIcon
+                            name={cat.icon}
+                            color={cat.color}
+                            size={30}
+                          />
+                          <View
+                            style={{
+                              width: 14,
+                              height: 3,
+                              borderRadius: 2,
+                              backgroundColor: cat.color,
+                            }}
+                          />
+                        </View>
                         <Copy bold size={14} style={ui.fill}>
                           {cat.name}
                         </Copy>
@@ -1259,7 +1287,7 @@ export function Analytics({
 }
 const createStyles = (c: Palette) =>
   StyleSheet.create({
-    stack: { gap: 24 },
+    stack: { gap: 14 },
     stackTight: { gap: 13 },
     stackSmall: { gap: 6 },
     spread: {
@@ -1286,7 +1314,7 @@ const createStyles = (c: Palette) =>
       borderColor: 'transparent',
     },
     activeTab: { borderColor: c.ink },
-    hero: { gap: 12, paddingTop: 2, paddingBottom: 1 },
+    hero: { gap: 6, paddingTop: 2, paddingBottom: 1 },
     eyebrow: { letterSpacing: 0 },
     badge: {
       backgroundColor: c.surface,
@@ -1300,7 +1328,7 @@ const createStyles = (c: Palette) =>
       borderWidth: 0,
       borderRadius: 18,
       padding: 18,
-      gap: 17,
+      gap: 12,
     },
     rangeButton: {
       minHeight: 44,

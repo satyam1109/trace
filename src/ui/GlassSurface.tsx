@@ -4,14 +4,14 @@ import Svg, { Defs, LinearGradient, Rect, Stop } from './Svg';
 import { useTheme } from './theme';
 import { glassBackdropStyle } from './glassFeedback';
 
-/** Solid Carbon surfaces retain subtle depth without tinting or blurring their text. */
+/** Tonal navy surfaces retain depth without tinting or blurring their text. */
 export function glassSurfaceStyle(color: string, dark: boolean): ViewStyle {
   return {
     backgroundColor: color,
     borderWidth: 1,
-    borderColor: dark ? '#384458' : '#CCD4E4',
-    borderTopColor: dark ? '#46536A' : '#FFFFFF',
-    borderBottomColor: dark ? '#283243' : '#D6DDED',
+    borderColor: dark ? '#29445F' : '#CCD4E4',
+    borderTopColor: dark ? '#355573' : '#FFFFFF',
+    borderBottomColor: dark ? '#102439' : '#D6DDED',
     boxShadow: dark ? '0 3px 10px #05091324' : '0 3px 12px #1A2D5710',
   };
 }
@@ -54,18 +54,18 @@ export function GlassFinish({
               offset="0"
               stopColor="#FFFFFF"
               stopOpacity={
-                frosted ? (isLight ? 0.3 : 0.09) : isLight ? 0.045 : 0.025
+                frosted ? (isLight ? 0.3 : 0.09) : isLight ? 0.045 : 0.055
               }
             />
             <Stop
               offset="0.46"
               stopColor="#FFFFFF"
-              stopOpacity={frosted ? 0.025 : 0}
+              stopOpacity={frosted ? 0.025 : 0.025}
             />
             <Stop
               offset="1"
-              stopColor="#ACC2FF"
-              stopOpacity={frosted ? 0.025 : 0}
+              stopColor="#8EB5FF"
+              stopOpacity={frosted ? 0.025 : 0.025}
             />
           </LinearGradient>
         </Defs>

@@ -1,5 +1,5 @@
 export const expenseCategories = [
-  { value: 'uncategorised', label: 'Expense' },
+  { value: 'uncategorised', label: 'Uncategorised' },
   { value: 'food', label: 'Food' },
   { value: 'clothes', label: 'Clothes' },
   { value: 'groceries', label: 'Groceries' },

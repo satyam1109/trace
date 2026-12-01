@@ -1,6 +1,6 @@
 import { test, expect } from '@playwright/test';
 
-test('Carbon + Cobalt surfaces, medium corners and payment popup follow Light and Dark preferences', async ({
+test('Midnight Navy surfaces, medium corners and payment popup follow Light and Dark preferences', async ({
   page,
 }) => {
   await page.setViewportSize({ width: 390, height: 1000 });
@@ -106,7 +106,7 @@ test('Carbon + Cobalt surfaces, medium corners and payment popup follow Light an
       'rgb(237, 242, 252)',
       'rgba(255, 255, 255, 0.9)',
     ],
-    ['Dark', 'rgb(30, 36, 47)', 'rgb(32, 41, 54)', 'rgba(30, 36, 47, 0.9)'],
+    ['Dark', 'rgb(20, 40, 63)', 'rgb(26, 49, 73)', 'rgba(20, 40, 63, 0.9)'],
   ]) {
     await page.getByRole('button', { name: 'Settings', exact: true }).click();
     await page.getByRole('button', { name: 'Appearance', exact: true }).click();
@@ -189,7 +189,7 @@ test('Carbon + Cobalt surfaces, medium corners and payment popup follow Light an
     .click();
   await expect(page.getByTestId('glass-finish-dark').first()).toHaveCSS(
     'background-color',
-    'rgb(30, 36, 47)',
+    'rgb(20, 40, 63)',
   );
   await expect(page.getByTestId('glass-finish-dark').first()).toHaveCSS(
     'backdrop-filter',
@@ -207,7 +207,7 @@ test('Carbon + Cobalt surfaces, medium corners and payment popup follow Light an
   );
 });
 
-test('a new ledger starts in Carbon dark while preserving explicit appearance choices', async ({
+test('a new ledger starts in Midnight Navy while preserving explicit appearance choices', async ({
   page,
 }) => {
   await page.emulateMedia({ colorScheme: 'light', reducedMotion: 'reduce' });
@@ -215,9 +215,10 @@ test('a new ledger starts in Carbon dark while preserving explicit appearance ch
   await page.goto('/');
   await expect(page.getByTestId('monthly-income-card')).toHaveCSS(
     'background-color',
-    'rgb(30, 36, 47)',
+    'rgb(20, 40, 63)',
   );
-  await expect(page.getByTestId('silver-hero-art')).toBeVisible();
+  // Larger amounts take the full row; decorative art is reserved for short totals.
+  await expect(page.getByTestId('silver-hero-art')).toHaveCount(0);
   await page.getByRole('button', { name: 'Hide amounts', exact: true }).click();
   await expect(page.getByTestId('silver-hero-art')).toHaveCount(0);
   await expect(page.getByLabel("Today's expenses", { exact: true })).toHaveText(

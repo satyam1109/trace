@@ -2,6 +2,7 @@ import DateField from './DateField';
 import React, { useState } from 'react';
 import { View } from 'react-native';
 import { Icon } from '../components/Icon';
+import { CategoryIcon } from '../components/CategoryIcon';
 import type { Transaction, PaymentMethod } from '../types';
 import { transactionTime } from '../types';
 import {
@@ -59,7 +60,7 @@ export function Budgets({
   return (
     <>
       <Copy muted>{monthLabel(month)}</Copy>
-      <Card>
+      <Card style={{ backgroundColor: c.budgetSurface }}>
         <View style={ui.spread}>
           <Copy muted size={11}>
             OVERALL BUDGET
@@ -109,7 +110,7 @@ export function Budgets({
             label={`Set ${cat.name} budget`}
           >
             <View style={ui.row}>
-              <Icon name={cat.icon} color={cat.color} />
+              <CategoryIcon name={cat.icon} color={cat.color} size={36} />
               <Copy bold style={ui.fill}>
                 {cat.name}
               </Copy>
@@ -121,7 +122,7 @@ export function Budgets({
               <>
                 <Progress
                   value={pct}
-                  color={pct >= 100 ? c.danger : cat.color}
+                  color={pct >= 100 ? c.danger : pct >= 70 ? '#F3CF86' : c.gold}
                 />
                 <View style={ui.spread}>
                   <Copy size={12} muted>
@@ -252,7 +253,62 @@ export function Savings({
     goals = finance.goals.filter(g => g.currency === preferences.currency);
   return (
     <>
-      <Copy muted>{monthLabel(month)}</Copy>
+      <Copy muted>
+        {formatMoney(
+          goals.reduce((total, goal) => total + allocated(finance, goal.id), 0),
+          preferences.currency,
+        )}{' '}
+        allocated · {goals.length} goals
+      </Copy>
+
+      <Section
+        title="Your goals"
+        action="New goal"
+        onPress={() => setEdit(true)}
+      />
+      {goals.length ? (
+        goals.map((g, index) => (
+          <Card
+            key={g.id}
+            onPress={() => onGoal(g)}
+            label={`Open ${g.name} goal`}
+            style={{
+              backgroundColor: index % 2 ? c.fundAltSurface : c.fundSurface,
+            }}
+          >
+            <View style={ui.row}>
+              <Icon name={g.icon} color={c.goldInk} />
+              <Copy style={ui.fill} bold size={18}>
+                {g.name}
+              </Copy>
+              <Copy color={c.goldInk} bold>
+                {Math.round((allocated(finance, g.id) / g.target) * 100)}%
+              </Copy>
+            </View>
+            <Amount
+              value={allocated(finance, g.id)}
+              currency={g.currency}
+              size={28}
+            />
+            <Copy muted size={12}>
+              of {formatMoney(g.target, g.currency)}
+            </Copy>
+            <Progress value={(allocated(finance, g.id) / g.target) * 100} />
+            {g.due ? (
+              <Copy size={12} muted>
+                Target date · {g.due}
+              </Copy>
+            ) : null}
+          </Card>
+        ))
+      ) : (
+        <Empty
+          title="What are you saving for?"
+          copy="Create a goal for a laptop, holiday or something that matters to you."
+          action="Create savings goal"
+          onPress={() => setEdit(true)}
+        />
+      )}
       <Card
         navy
         onPress={() => setTarget(true)}
@@ -266,7 +322,7 @@ export function Savings({
             <Amount
               value={data.surplus}
               currency={preferences.currency}
-              size={40}
+              size={30}
               color={c.onNavy}
             />
             <Copy color={c.onNavy} size={12}>
@@ -302,51 +358,6 @@ export function Savings({
           </Copy>
         )}
       </Card>
-      <Section
-        title="Your goals"
-        action="New goal"
-        onPress={() => setEdit(true)}
-      />
-      {goals.length ? (
-        goals.map(g => (
-          <Card
-            key={g.id}
-            onPress={() => onGoal(g)}
-            label={`Open ${g.name} goal`}
-          >
-            <View style={ui.row}>
-              <Icon name={g.icon} color={c.goldInk} />
-              <Copy style={ui.fill} bold size={18}>
-                {g.name}
-              </Copy>
-              <Copy color={c.goldInk} bold>
-                {Math.round((allocated(finance, g.id) / g.target) * 100)}%
-              </Copy>
-            </View>
-            <Amount
-              value={allocated(finance, g.id)}
-              currency={g.currency}
-              size={28}
-            />
-            <Copy muted size={12}>
-              of {formatMoney(g.target, g.currency)}
-            </Copy>
-            <Progress value={(allocated(finance, g.id) / g.target) * 100} />
-            {g.due ? (
-              <Copy size={12} muted>
-                Target date · {g.due}
-              </Copy>
-            ) : null}
-          </Card>
-        ))
-      ) : (
-        <Empty
-          title="What are you saving for?"
-          copy="Create a goal for a laptop, holiday or something that matters to you."
-          action="Create savings goal"
-          onPress={() => setEdit(true)}
-        />
-      )}
       <Setting
         title="Monthly savings target"
         subtitle={

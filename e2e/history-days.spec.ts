@@ -42,8 +42,25 @@ async function setup(page: Page) {
   await page.getByRole('button', { name: 'History', exact: true }).click();
 }
 async function select(page: Page, label: string, option: string) {
+  const historyFilter = [
+    'Filter payment method',
+    'Filter category',
+    'Sort transactions',
+    'Type',
+  ].includes(label);
+  if (
+    historyFilter &&
+    !(await page.getByRole('button', { name: label, exact: true }).isVisible())
+  )
+    await page
+      .getByRole('button', { name: 'Filters & sort', exact: true })
+      .click();
   await page.getByRole('button', { name: label, exact: true }).click();
   await page.getByRole('radio', { name: option, exact: true }).click();
+  if (historyFilter)
+    await page
+      .getByRole('button', { name: 'Show results', exact: true })
+      .click();
 }
 const days = (page: Page) => page.locator('[data-testid^="history-day-"]');
 async function dayOrder(page: Page) {
@@ -119,9 +136,16 @@ test('History groups by local payment day, preserves filters and keeps amount so
     page.getByText('No matching entries', { exact: true }),
   ).toBeVisible();
   await page
+    .getByRole('button', { name: 'Filters & sort', exact: true })
+    .click();
+  await page
     .getByRole('button', { name: 'Clear filters', exact: true })
     .click();
-  await page.getByRole('button', { name: '2026-10', exact: true }).click();
+  await page
+    .getByRole('button', { name: 'Filters & sort', exact: true })
+    .click();
+  await page.getByRole('button', { name: 'All dates', exact: true }).click();
+  await page.getByRole('button', { name: 'Show results', exact: true }).click();
   await expect(days(page)).toHaveCount(4);
   await page
     .getByRole('button', { name: 'Edit Late shop ₹300', exact: true })

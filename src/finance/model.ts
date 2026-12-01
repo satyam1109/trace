@@ -146,15 +146,15 @@ export const methodLabels: Record<PaymentMethod, string> = {
   BANK: 'Bank transfer',
 };
 const categoryIcons: Record<string, string> = {
-  uncategorised: 'wallet',
-  food: 'coffee',
-  clothes: 'bag',
-  groceries: 'bag',
+  uncategorised: 'tag',
+  food: 'utensils',
+  clothes: 'shirt',
+  groceries: 'basket',
   travel: 'car',
-  bills: 'phone',
-  health: 'shield',
-  entertainment: 'play',
-  other: 'wallet',
+  bills: 'receipt',
+  health: 'pill',
+  entertainment: 'tv',
+  other: 'dots',
 };
 const categoryColors = [
   '#8F9FC4',

@@ -138,8 +138,25 @@ async function setup(page: Page, screen: 'History' | 'Analytics') {
 const filter = (page: Page, method: string) =>
   page.getByRole('button', { name: `Filter by ${method}`, exact: true });
 async function select(page: Page, label: string, option: string) {
+  const historyFilter = [
+    'Filter payment method',
+    'Filter category',
+    'Sort transactions',
+    'Type',
+  ].includes(label);
+  if (
+    historyFilter &&
+    !(await page.getByRole('button', { name: label, exact: true }).isVisible())
+  )
+    await page
+      .getByRole('button', { name: 'Filters & sort', exact: true })
+      .click();
   await page.getByRole('button', { name: label, exact: true }).click();
   await page.getByRole('radio', { name: option, exact: true }).click();
+  if (historyFilter)
+    await page
+      .getByRole('button', { name: 'Show results', exact: true })
+      .click();
 }
 async function month(page: Page, current: string, next: string) {
   await page.getByRole('button', { name: current, exact: true }).click();
@@ -231,6 +248,9 @@ test('History combines payment methods with category/search filters and exact ca
   await expect(
     page.getByText('No matching entries', { exact: true }),
   ).toBeVisible();
+  await page
+    .getByRole('button', { name: 'Filters & sort', exact: true })
+    .click();
   await page
     .getByRole('button', { name: 'Clear filters', exact: true })
     .click();

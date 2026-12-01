@@ -1,20 +1,25 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { View } from 'react-native';
+import { Pressable, View } from 'react-native';
 import type { Transaction } from '../types';
 import { isBrowser, ledger } from '../services/ledger';
 import { useFinance } from './store';
 import { Button, Copy } from './components';
+import { Icon } from '../components/Icon';
+import { useTheme } from './theme';
 
 export function LocationAction({
   item,
   onInteraction,
   onBusyChange,
+  compact = false,
 }: {
   item: Transaction;
   onInteraction?: () => void;
   onBusyChange?: (busy: boolean) => void;
+  compact?: boolean;
 }) {
   const { refresh } = useFinance();
+  const { colors: c } = useTheme();
   const [busy, setBusy] = useState(false),
     [message, setMessage] = useState('');
   const mounted = useRef(true),
@@ -70,13 +75,36 @@ export function LocationAction({
   if (item.location) return null;
   return (
     <View style={{ gap: 8 }}>
-      <Button
-        label={busy ? 'Finding approximate location…' : 'Add current location'}
-        secondary
-        disabled={busy || isBrowser || item.demo}
-        onPress={add}
-      />
-      <Copy muted size={12}>
+      {compact ? (
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel="Add current location"
+          disabled={busy || isBrowser || item.demo}
+          onPress={add}
+          style={{
+            flexDirection: 'row',
+            alignItems: 'center',
+            gap: 8,
+            minHeight: 48,
+            opacity: busy || isBrowser || item.demo ? 0.55 : 1,
+          }}
+        >
+          <Icon name="pin" size={18} color={c.goldInk} />
+          <Copy size={13} color={c.goldInk}>
+            {busy ? 'Finding location…' : 'Add current location'}
+          </Copy>
+        </Pressable>
+      ) : (
+        <Button
+          label={
+            busy ? 'Finding approximate location…' : 'Add current location'
+          }
+          secondary
+          disabled={busy || isBrowser || item.demo}
+          onPress={add}
+        />
+      )}
+      <Copy muted size={compact ? 11 : 12}>
         {message ||
           (isBrowser || item.demo
             ? 'Location is available for real entries in the Android app. Sample payments do not collect location.'

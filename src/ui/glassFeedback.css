@@ -14,6 +14,6 @@
   [data-testid='glass-finish-dark'] {
     backdrop-filter: none;
     -webkit-backdrop-filter: none;
-    background-color: #1e242f;
+    background-color: #14283f;
   }
 }

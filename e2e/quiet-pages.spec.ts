@@ -1,17 +1,17 @@
 import { test, expect } from '@playwright/test';
 
-test('Carbon + Cobalt appearance follows the saved theme across every Analytics tab and Settings', async ({
+test('Midnight Navy appearance follows the saved theme across every Analytics tab and Settings', async ({
   page,
 }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await page.goto('/');
   await page.getByRole('button', { name: 'Settings', exact: true }).click();
-  await expect(page.getByText('Make it yours', { exact: true })).toBeVisible();
+  await expect(page.getByText('Personalise', { exact: true })).toBeVisible();
   await page.getByRole('button', { name: 'Appearance', exact: true }).click();
   for (const [theme, surface] of [
     ['Light', 'rgb(255, 255, 255)'],
-    ['Dark', 'rgb(30, 36, 47)'],
+    ['Dark', 'rgb(20, 40, 63)'],
   ]) {
     await page.getByRole('button', { name: theme, exact: true }).click();
     await expect(

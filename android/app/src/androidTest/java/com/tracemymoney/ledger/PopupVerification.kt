@@ -113,6 +113,56 @@ class PopupVerification(private val test: Instrumentation, private val repositor
                     expect(saved.getString("remarks") == "Shared lunch, my share" && saved.getString("expenseCategory") == "food" && saved.getString("category") == "expense", "Automatic dismissal retains the final remarks and expense category")
                 } finally { finish(activity) }
             }
+            "popup-layout" -> {
+                val item = record(); val id = item.getString("id"); val activity = open(item)
+                try {
+                    expand(); test.waitForIdleSync(); Thread.sleep(350)
+                    test.runOnMainSync {
+                        val root = (activity as PaymentPromptActivity).paymentWindow.decorView
+                        fun control(label: String): View {
+                            val matches = arrayListOf<View>()
+                            root.findViewsWithText(matches, label, View.FIND_VIEWS_WITH_CONTENT_DESCRIPTION or View.FIND_VIEWS_WITH_TEXT)
+                            return matches.first { it.contentDescription?.toString() == label || (it as? android.widget.TextView)?.text?.toString() == label }
+                        }
+                        val edit = control("Edit details"); val discard = control("Discard")
+                        val start = IntArray(2); val end = IntArray(2)
+                        edit.getLocationOnScreen(start); discard.getLocationOnScreen(end)
+                        val density = test.targetContext.resources.displayMetrics.density
+                        expect(end[0] - (start[0] + edit.width) >= density * 10,
+                            "Native secondary actions have a real horizontal gap instead of touching")
+                        expect(minOf(edit.height, discard.height) >= density * 48,
+                            "Both secondary actions retain at least 48dp touch targets")
+                        control("Choose category").getLocationOnScreen(start)
+                        control("Payment remarks").getLocationOnScreen(end)
+                        expect(start[1] < end[1], "Category selection appears before optional remarks")
+                    }
+                    click("Quick category: Groceries")
+                    expect(until { repository.find(id)?.getString("expenseCategory") == "groceries" },
+                        "A quick category selection persists through the native encrypted draft writer")
+                    click("Save")
+                    expect(until(3000) { activity.isFinishing } && repository.find(id)?.getLong("amountPaise") == 24000L,
+                        "Quick-category Save retains the detected payment amount")
+                } finally { finish(activity) }
+            }
+            "popup-save-feedback" -> {
+                val item = record(); var activity = open(item)
+                try {
+                    expand(); fill("Final remarks before Save")
+                    click("Save")
+                    expect(until(2000) { find("Expense saved") != null }, "Manual Save shows a visible saved confirmation")
+                    expect(repository.find(item.getString("id"))?.getString("remarks") == "Final remarks before Save",
+                        "Success is acknowledged only after the final remarks are stored")
+                    expect(!activity.isFinishing, "The acknowledgement is visible before the popup dismisses")
+                    expect(until(2000) { activity.isFinishing }, "Saved confirmation dismisses itself promptly")
+                    val missing = record(); activity = open(missing); expand()
+                    repository.discard(missing.getString("id"))
+                    fill("This write must fail"); click("Save")
+                    expect(until { find("Could not save changes. Tap Save to retry.") != null }, "A failed write displays a retry message")
+                    expect(!activity.isFinishing && find("Expense saved") == null && find("Save")?.isEnabled == true,
+                        "Failed storage never shows success or closes the editor")
+                    expect(repository.find(missing.getString("id")) == null, "A late save cannot recreate a deleted transaction")
+                } finally { finish(activity) }
+            }
             "popup-actions" -> {
                 val item = record(); val id = item.getString("id"); var activity = open(item)
                 check(prefs.edit().putString("lent", id).commit())

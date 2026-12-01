@@ -82,8 +82,8 @@ android {
         applicationId "com.tracemymoney"
         minSdkVersion rootProject.ext.minSdkVersion
         targetSdkVersion rootProject.ext.targetSdkVersion
-        versionCode 26
-        versionName "0.3.4"
+        versionCode 29
+        versionName "0.4.0"
         testInstrumentationRunner "com.tracemymoney.ledger.LendingVerification"
     }
     testOptions {
@@ -121,6 +121,16 @@ def generateSmsBankRegistry = tasks.register("generateSmsBankRegistry", Exec) {
     outputs.file(file("src/main/java/com/tracemymoney/ledger/BankRegistry.kt"))
 }
 tasks.named("preBuild").configure { dependsOn(generateSmsBankRegistry) }
+
+def generateCategoryArtwork = tasks.register("generateCategoryArtwork", Exec) {
+    workingDir rootProject.file("..")
+    commandLine "node", "scripts/generate-category-art.cjs"
+    inputs.files(rootProject.file("../src/components/category-art.json"), rootProject.file("../scripts/generate-category-art.cjs"))
+    outputs.files(["utensils", "basket", "shirt", "car", "pill", "receipt", "tv", "tag", "dots"].collect {
+        file("src/main/res/drawable/category_${it}.xml")
+    })
+}
+tasks.named("preBuild").configure { dependsOn(generateCategoryArtwork) }
 
 dependencies {
     implementation("androidx.room:room-runtime:2.8.4")

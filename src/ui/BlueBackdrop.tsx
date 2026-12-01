@@ -49,12 +49,12 @@ export function BlueAmbience() {
           <RadialGradient id={glow} cx="100%" cy="20%" rx="100%" ry="60%">
             <Stop
               offset="0"
-              stopColor={dark ? '#7287AD' : '#FFFFFF'}
-              stopOpacity={dark ? 0.025 : 0.25}
+              stopColor={dark ? '#31618B' : '#FFFFFF'}
+              stopOpacity={dark ? 0.26 : 0.25}
             />
             <Stop
               offset="1"
-              stopColor={dark ? '#7287AD' : '#FFFFFF'}
+              stopColor={dark ? '#31618B' : '#FFFFFF'}
               stopOpacity="0"
             />
           </RadialGradient>

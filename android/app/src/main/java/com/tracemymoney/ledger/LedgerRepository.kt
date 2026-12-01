@@ -22,11 +22,22 @@ class LedgerRepository private constructor(private val context: Context) {
         .addMigrations(MIGRATION_1_2, MIGRATION_2_3).build()
     private val cipher = PayloadCipher()
     private val prefs = context.getSharedPreferences("ledger.settings", Context.MODE_PRIVATE)
+    private val budgetChecks = BudgetCheckQueue { current, publish ->
+        try {
+            val settings = preferences()
+            val state = planning(false)
+            if (current() && BudgetAlerts.needsTransactions(state, settings)) {
+                snapshotTransactions(current)?.let { BudgetAlerts.check(context, state, settings, it, publish) }
+            }
+        } catch (_: Exception) { android.util.Log.w("MoneyNoted", "Budget alert check unavailable") }
+    }
     var detectionEnabled: Boolean
         get() = prefs.getBoolean("detectionEnabled", false)
         set(value) { prefs.edit().putBoolean("detectionEnabled", value).apply() }
 
     private val expenseCategories = setOf("uncategorised", "food", "clothes", "groceries", "travel", "bills", "health", "entertainment", "other")
+    // Reconcile optional alerts again on process restart if a previous worker was stopped.
+    init { checkBudgets() }
 
     fun find(id: String): JSONObject? = db.transactions().find(id)?.let {
         withCategory(JSONObject(cipher.decrypt(it.id, it.payload)))
@@ -74,6 +85,7 @@ class LedgerRepository private constructor(private val context: Context) {
             this.id = id; this.receivedAt = receivedAt; this.demo = demo
             payload = cipher.encrypt(id, transaction.toString())
         }
+        if (!demo) budgetChecks.invalidate()
         val inserted = db.transactions().insert(stored) != -1L
         if (inserted && !demo) checkBudgets()
         return JSONObject().put("transaction", transaction).put("duplicate", !inserted).put("reason", "")
@@ -105,6 +117,7 @@ class LedgerRepository private constructor(private val context: Context) {
             .put("confirmed", true).put("demo", demo).put("location", JSONObject.NULL).put("locationStatus", "manual")
         val remembered = if (category == "expense" && !input.optBoolean("categorySelected")) vendorCategory(transaction.getString("recipient"), demo) else null
         if (remembered != null) transaction.put("expenseCategory", remembered).put("categorySource", "vendor")
+        if (!demo) budgetChecks.invalidate()
         db.runInTransaction {
             learnVendor(transaction, input.optBoolean("categorySelected"))
             val inserted = db.transactions().insert(StoredTransaction().apply {
@@ -121,18 +134,23 @@ class LedgerRepository private constructor(private val context: Context) {
     fun update(id: String, recipient: String, category: String? = null, expenseCategory: String? = null, remarks: String? = null, categorySelected: Boolean = false) {
         require(category == null || category in setOf("expense", "lent", "income", "transfer")) { "Unsupported category" }
         require(expenseCategory == null || validCategory(expenseCategory)) { "Unsupported expense category" }
-        val transaction = find(id) ?: return
+        val transaction = find(id) ?: throw IllegalArgumentException("Entry no longer exists")
+        val before = transaction.toString()
+        val oldBudget = budgetSignature(transaction)
         preserveVendorName(transaction)
         transaction.put("recipient", recipient.trim().take(100)).put("confirmed", true)
         // A native SMS popup edits only the recipient and must preserve lending.
         if (category != null) transaction.put("category", category)
         if (expenseCategory != null) transaction.put("expenseCategory", expenseCategory)
         if (remarks != null) transaction.put("remarks", remarks.trim().take(500))
+        if (before == transaction.toString() && !categorySelected) return
+        val budgetChanged = oldBudget != budgetSignature(transaction)
+        if (budgetChanged) budgetChecks.invalidate()
         db.runInTransaction {
             learnVendor(transaction, categorySelected)
             db.transactions().update(id, cipher.encrypt(id, transaction.toString()))
         }
-        if (!transaction.optBoolean("demo")) checkBudgets()
+        if (budgetChanged) checkBudgets()
     }
 
     fun attachLocation(id: String, capture: PaymentLocation.Capture) {
@@ -152,6 +170,7 @@ class LedgerRepository private constructor(private val context: Context) {
 
     fun discard(id: String) {
         val record = find(id) ?: return
+        if (!record.optBoolean("demo")) budgetChecks.invalidate()
         db.runInTransaction {
             val state = planning(record.optBoolean("demo"))
             val kept = JSONArray()
@@ -161,8 +180,10 @@ class LedgerRepository private constructor(private val context: Context) {
             writeDocument(if (record.optBoolean("demo")) "finance.demo" else "finance.live", state)
             db.transactions().delete(id)
         }
+        if (!record.optBoolean("demo")) checkBudgets()
     }
     fun clear(demoOnly: Boolean) {
+        if (!demoOnly) budgetChecks.invalidate()
         if (demoOnly) db.transactions().clearDemo()
         else { db.transactions().clear(); SmsDiagnostics(context).clear() }
         for (demo in if (demoOnly) listOf(true) else listOf(false, true)) {
@@ -202,6 +223,7 @@ class LedgerRepository private constructor(private val context: Context) {
         require(value.optString("name").length <= 60) { "Name is too long" }
         val thresholds = value.getJSONArray("thresholds")
         for (i in 0 until thresholds.length()) require(thresholds.getInt(i) in setOf(70, 90, 100))
+        budgetChecks.invalidate()
         writeDocument("preferences", value)
         checkBudgets()
     }
@@ -236,6 +258,7 @@ class LedgerRepository private constructor(private val context: Context) {
             require(r.getLong("at") in tx.optLong("transactionAt", tx.getLong("receivedAt"))..System.currentTimeMillis())
             totals[txId] = (totals[txId] ?: 0L) + r.getLong("amount"); require(totals.getValue(txId) <= tx.getLong("amountPaise")) { "Repayment exceeds outstanding amount" }
         }
+        if (!demo) budgetChecks.invalidate()
         db.runInTransaction {
             writeDocument(if (demo) "finance.demo" else "finance.live", value)
             // Category removal invalidates its rules without rewriting history.
@@ -248,6 +271,7 @@ class LedgerRepository private constructor(private val context: Context) {
     }
     fun editTransaction(input: JSONObject) {
         val id = input.getString("id"); val tx = find(id) ?: throw IllegalArgumentException("Entry no longer exists")
+        val oldBudget = budgetSignature(tx)
         val amount = input.getLong("amountPaise"); require(input.getDouble("amountPaise").isFinite() && input.getDouble("amountPaise") == amount.toDouble() && amount in 1..10_000_000_000L)
         val category = input.getString("category"); require(category in setOf("expense", "income", "lent", "transfer"))
         val method = input.getString("method"); require(method in setOf("UPI", "CASH", "CARD", "DEBIT_CARD", "CREDIT_CARD", "BANK"))
@@ -259,11 +283,13 @@ class LedgerRepository private constructor(private val context: Context) {
         preserveVendorName(tx)
         tx.put("amountPaise", amount).put("category", category).put("expenseCategory", expenseCategory).put("method", method).put("transactionAt", at)
             .put("recipient", input.getString("recipient").trim().take(100)).put("remarks", input.getString("remarks").trim().take(500)).put("confirmed", true)
+        val budgetChanged = oldBudget != budgetSignature(tx)
+        if (budgetChanged) budgetChecks.invalidate()
         db.runInTransaction {
             learnVendor(tx, input.optBoolean("categorySelected"))
             db.transactions().update(id, cipher.encrypt(id, tx.toString()))
         }
-        if (!tx.optBoolean("demo")) checkBudgets()
+        if (budgetChanged) checkBudgets()
     }
     private fun preserveVendorName(tx: JSONObject) {
         // Display-name edits must not change the identity extracted from an SMS.
@@ -316,12 +342,24 @@ class LedgerRepository private constructor(private val context: Context) {
     fun forgetVendorRule(demo: Boolean, key: String) { db.vendors().delete(key, demo) }
     fun clearVendorRules(demo: Boolean) { db.vendors().clearWorkspace(demo) }
     fun checkBudgets() {
-        // Optional alerts must never interrupt payment capture or its popup.
-        try { BudgetAlerts.check(context, planning(false), preferences(), snapshotTransactions()) }
-        catch (_: Exception) { android.util.Log.w("MoneyNoted", "Budget alert check unavailable") }
+        budgetChecks.request()
     }
-    private fun snapshotTransactions(): List<JSONObject> = db.transactions().all().filter { !it.demo }.map { withCategory(JSONObject(cipher.decrypt(it.id, it.payload))) }
-    fun resetAll() { db.runInTransaction { db.transactions().clear(); db.planning().clear(); db.vendors().clear() }; prefs.edit().clear().commit(); SmsDiagnostics(context).clear(); context.getSharedPreferences("ledger.budgetAlerts", Context.MODE_PRIVATE).edit().clear().commit() }
+    @JvmName("awaitBudgetChecks")
+    internal fun awaitBudgetChecks() = budgetChecks.awaitIdle()
+    private fun budgetSignature(tx: JSONObject): List<Any>? =
+        if (tx.optBoolean("demo") || tx.optString("category") != "expense") null else listOf(
+            tx.optString("currency", "INR"), tx.getLong("amountPaise"), tx.optString("expenseCategory"),
+            if (tx.isNull("transactionAt")) tx.getLong("receivedAt") else tx.getLong("transactionAt")
+        )
+    private fun snapshotTransactions(current: () -> Boolean): List<JSONObject>? {
+        val transactions = mutableListOf<JSONObject>()
+        for (stored in db.transactions().all()) {
+            if (!current()) return null
+            if (!stored.demo) transactions.add(withCategory(JSONObject(cipher.decrypt(stored.id, stored.payload))))
+        }
+        return transactions
+    }
+    fun resetAll() { budgetChecks.invalidate(); db.runInTransaction { db.transactions().clear(); db.planning().clear(); db.vendors().clear() }; prefs.edit().clear().commit(); SmsDiagnostics(context).clear(); context.getSharedPreferences("ledger.budgetAlerts", Context.MODE_PRIVATE).edit().clear().commit() }
 
     companion object {
         val MIGRATION_1_2 = object : Migration(1, 2) {

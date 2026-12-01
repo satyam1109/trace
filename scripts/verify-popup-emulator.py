@@ -24,7 +24,7 @@ installed = adb('shell', 'pm', 'path', PACKAGE).splitlines()[0].removeprefix('pa
 assert hashlib.sha256(adb('exec-out', 'su', '0', 'cat', installed, binary=True)).hexdigest() == sha
 original_blur = adb('shell', 'wm', 'disable-blur') if args.blur_disabled else ''
 phases = {}
-steps = ['popup-task', 'popup-reset', 'popup-idle', 'popup-edit', 'popup-actions', 'popup-dismiss', 'popup-verify']
+steps = ['popup-task', 'popup-reset', 'popup-idle', 'popup-edit', 'popup-layout', 'popup-save-feedback', 'popup-actions', 'popup-dismiss', 'popup-verify']
 if args.blur_disabled:
     steps = ['popup-reset', 'popup-idle', 'popup-cleanup']
 try:

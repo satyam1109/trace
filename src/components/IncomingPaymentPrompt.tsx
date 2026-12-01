@@ -18,11 +18,7 @@ import {
   useWindowDimensions,
   View,
 } from 'react-native';
-import {
-  expenseCategories,
-  expenseCategoryLabel,
-  type ExpenseCategory,
-} from '../categories';
+import { expenseCategoryLabel, type ExpenseCategory } from '../categories';
 import { isBrowser, ledger } from '../services/ledger';
 import { LocationAction } from '../ui/LocationAction';
 import { colors as baseColors } from '../theme';
@@ -30,6 +26,10 @@ import { useTheme } from '../ui/theme';
 import { GlassFinish, glassSurfaceStyle } from '../ui/GlassSurface';
 import type { Transaction, TransactionCategory } from '../types';
 import { Icon } from './Icon';
+import {
+  PaymentCategoryPicker,
+  type PopupCategoryOption,
+} from './PaymentCategoryPicker';
 import './popupGlass';
 
 export type PopupDetails = {
@@ -48,7 +48,7 @@ export function IncomingPaymentPrompt({
   customCategories = [],
 }: {
   payment: Transaction;
-  customCategories?: { value: ExpenseCategory; label: string }[];
+  customCategories?: PopupCategoryOption[];
   onSaved: (discarded?: boolean) => void;
   onEdit: (details: PopupDetails) => void;
 }) {
@@ -84,6 +84,9 @@ export function IncomingPaymentPrompt({
   const [deadline, setDeadline] = useState(() => Date.now() + 5000);
   const [now, setNow] = useState(Date.now());
   const [busy, setBusy] = useState(false);
+  const [saved, setSaved] = useState(false);
+  const measuredHeight = useRef(0);
+  const savedHeight = useRef(new Animated.Value(96)).current;
   const [reduceMotion, setReduceMotion] = useState(false);
   const [motionReady, setMotionReady] = useState(false);
   const working = useRef(false);
@@ -179,43 +182,67 @@ export function IncomingPaymentPrompt({
       }),
     [height, offset, opacity, onSaved, reduceMotion],
   );
-  const save = useCallback(async () => {
-    if (working.current) return;
-    working.current = true;
-    setBusy(true);
-    setError('');
-    try {
-      await ledger.updateTransaction(
-        payment.id,
-        payment.recipient,
-        category,
-        expenseCategory,
-        remarks,
-        categorySelected,
-      );
-      await dismiss();
-    } catch (e) {
-      setError(
-        e instanceof Error
-          ? e.message
-          : 'Could not save your changes. Please retry.',
-      );
-      working.current = false;
-      expand(true);
-    } finally {
-      working.current = false;
-      setBusy(false);
-    }
-  }, [
-    payment.id,
-    payment.recipient,
-    category,
-    expenseCategory,
-    remarks,
-    categorySelected,
-    dismiss,
-    expand,
-  ]);
+  const save = useCallback(
+    async (manual = false) => {
+      if (working.current) return;
+      working.current = true;
+      setBusy(true);
+      setError('');
+      let showingAcknowledgement = false;
+      try {
+        await ledger.updateTransaction(
+          payment.id,
+          payment.recipient,
+          category,
+          expenseCategory,
+          remarks,
+          categorySelected,
+        );
+        if (manual) {
+          showingAcknowledgement = true;
+          savedHeight.setValue(measuredHeight.current || 96);
+          setSaved(true);
+          Animated.timing(savedHeight, {
+            toValue: 96,
+            duration: reduceMotion ? 0 : 180,
+            useNativeDriver: false,
+          }).start();
+        } else await dismiss();
+      } catch (e) {
+        setError(
+          e instanceof Error
+            ? e.message
+            : 'Could not save your changes. Please retry.',
+        );
+        working.current = false;
+        expand(true);
+      } finally {
+        if (!showingAcknowledgement) {
+          working.current = false;
+          setBusy(false);
+        }
+      }
+    },
+    [
+      payment.id,
+      payment.recipient,
+      category,
+      expenseCategory,
+      remarks,
+      categorySelected,
+      dismiss,
+      expand,
+      reduceMotion,
+      savedHeight,
+    ],
+  );
+  useEffect(() => {
+    if (!saved) return;
+    const timer = setTimeout(() => {
+      void dismiss();
+    }, 700);
+    return () => clearTimeout(timer);
+  }, [saved, dismiss]);
   useEffect(() => {
     if (
       busy ||
@@ -314,7 +341,9 @@ export function IncomingPaymentPrompt({
   }).format(payment.amountPaise / 100);
   return (
     <Modal visible transparent animationType="none" onRequestClose={close}>
-      <View style={[styles.backdrop, expanded && styles.expandedBackdrop]}>
+      <View
+        style={[styles.backdrop, expanded && !saved && styles.expandedBackdrop]}
+      >
         <Pressable
           accessibilityRole="button"
           accessibilityLabel="Dismiss payment popup"
@@ -324,10 +353,15 @@ export function IncomingPaymentPrompt({
         />
         <Animated.View
           testID="incoming-payment-popup"
+          onLayout={event => {
+            if (!saved)
+              measuredHeight.current = event.nativeEvent.layout.height;
+          }}
           style={[
             styles.sheet,
             glassSurfaceStyle(palette.surface, dark),
             { backgroundColor: `${palette.surface}E6` },
+            saved && { height: savedHeight },
             {
               maxHeight: height * 0.84,
               opacity,
@@ -345,270 +379,262 @@ export function IncomingPaymentPrompt({
           ]}
         >
           <GlassFinish frosted />
-          <ScrollView keyboardShouldPersistTaps="handled" bounces={false}>
-            <View {...pan.panHandlers}>
-              <Pressable
-                accessibilityRole="button"
-                accessibilityLabel={
-                  expanded ? 'Collapse payment details' : 'Show payment details'
-                }
-                accessibilityState={{ expanded }}
-                disabled={busy}
-                onPress={() => expand(!expanded)}
-                style={styles.summary}
-              >
-                <View style={styles.handleArea}>
-                  <View style={styles.handle} />
-                </View>
-                <Text
-                  style={styles.eyebrow}
-                  numberOfLines={1}
-                  adjustsFontSizeToFit
-                  minimumFontScale={0.85}
-                >
-                  moneynoted. / PAYMENT DETECTED
-                </Text>
-                <Text style={styles.amount}>{amount}</Text>
-                <Text style={styles.recipient} numberOfLines={2}>
-                  To {payment.recipient || 'Unknown recipient'}
-                </Text>
-                <Text style={styles.source}>
-                  {payment.method} · {payment.bank}
-                  {payment.account ? ` · ••${payment.account}` : ''}
-                </Text>
-                {category === 'expense' &&
-                expenseCategory !== 'uncategorised' ? (
-                  <Text
-                    accessibilityLabel="Payment category"
-                    style={styles.source}
-                  >
-                    {customCategories.find(
-                      option => option.value === expenseCategory,
-                    )?.label || expenseCategoryLabel(expenseCategory)}
-                    {payment.categorySource === 'vendor' && !categorySelected
-                      ? ' · Remembered'
-                      : ''}
-                  </Text>
-                ) : null}
-              </Pressable>
-            </View>
-            <Animated.View
-              pointerEvents={expanded ? 'auto' : 'none'}
-              aria-hidden={!expanded}
-              accessibilityElementsHidden={!expanded}
-              importantForAccessibility={
-                expanded ? 'auto' : 'no-hide-descendants'
+          {saved ? (
+            <View
+              accessibilityLiveRegion="polite"
+              accessibilityRole="alert"
+              accessibilityLabel={
+                category === 'expense' ? 'Expense saved' : 'Entry saved'
               }
-              style={[
-                styles.reveal,
-                {
-                  height: reveal.interpolate({
-                    inputRange: [0, 1],
-                    outputRange: [0, detailsHeight],
-                  }),
-                  opacity: reveal,
-                },
-              ]}
+              style={styles.savedFeedback}
             >
               <View
-                style={styles.details}
-                onLayout={event =>
-                  setDetailsHeight(event.nativeEvent.layout.height)
-                }
+                style={[
+                  styles.savedTick,
+                  { backgroundColor: dark ? '#183F30' : '#E2F5EA' },
+                ]}
               >
-                {confirmDiscard ? (
-                  <View accessibilityRole="alert">
-                    <Text style={styles.title}>Discard this entry?</Text>
-                    <Text style={styles.helper}>
-                      Remove {amount} from your history? Your bank payment and
-                      SMS stay unchanged.
-                    </Text>
-                    <Pressable
-                      accessibilityRole="button"
-                      accessibilityLabel="Keep entry"
-                      disabled={busy || !expanded}
-                      style={styles.secondary}
-                      onPress={() => {
-                        setConfirmDiscard(false);
-                        interact();
-                      }}
-                    >
-                      <Text style={styles.buttonText}>Keep entry</Text>
-                    </Pressable>
-                    <Pressable
-                      accessibilityRole="button"
-                      accessibilityLabel="Discard entry"
-                      disabled={busy || !expanded}
-                      style={styles.secondary}
-                      onPress={discard}
-                    >
-                      <Text style={styles.danger}>Discard entry</Text>
-                    </Pressable>
+                <Icon
+                  name="check"
+                  color={dark ? '#70DCA4' : '#137744'}
+                  size={25}
+                />
+              </View>
+              <View style={{ flex: 1, gap: 4 }}>
+                <Text style={styles.savedTitle}>
+                  {category === 'expense' ? 'Expense saved' : 'Entry saved'}
+                </Text>
+                <Text style={styles.privacy}>
+                  {isBrowser
+                    ? 'Sample data · saved in this browser'
+                    : 'Saved on this phone'}
+                </Text>
+              </View>
+            </View>
+          ) : (
+            <ScrollView keyboardShouldPersistTaps="handled" bounces={false}>
+              <View {...pan.panHandlers}>
+                <Pressable
+                  accessibilityRole="button"
+                  accessibilityLabel={
+                    expanded
+                      ? 'Collapse payment details'
+                      : 'Show payment details'
+                  }
+                  accessibilityState={{ expanded }}
+                  disabled={busy}
+                  onPress={() => expand(!expanded)}
+                  style={styles.summary}
+                >
+                  <View style={styles.handleArea}>
+                    <View style={styles.handle} />
                   </View>
-                ) : (
-                  <>
-                    <Text style={styles.countdown}>
-                      {categoryOpen
-                        ? 'Choosing a category · payment already saved'
-                        : `Already saved · closes in ${Math.max(
-                            0,
-                            Math.ceil((deadline - now) / 1000),
-                          )}s`}
-                    </Text>
-                    <Text style={styles.label}>Remarks (optional)</Text>
-                    <TextInput
-                      accessibilityLabel="Popup remarks"
-                      value={remarks}
-                      tabIndex={expanded ? 0 : -1}
-                      onFocus={() => {
-                        if (expanded) interact();
-                      }}
-                      onChangeText={value => {
-                        interact();
-                        setRemarks(value);
-                      }}
-                      maxLength={500}
-                      multiline
-                      editable={!busy && expanded}
-                      placeholder="Add a note"
-                      placeholderTextColor={colors.onPrimaryMuted}
-                      style={styles.input}
-                    />
-                    <LocationAction
-                      item={payment}
-                      onInteraction={interact}
-                      onBusyChange={setLocationBusy}
-                    />
-                    <Text style={styles.label}>Category (optional)</Text>
-                    <Text style={styles.helper}>
-                      Choosing a category remembers it for this vendor.
-                    </Text>
-                    <Pressable
-                      accessibilityRole="button"
-                      accessibilityLabel="Choose popup category"
-                      accessibilityState={{ expanded: categoryOpen }}
-                      disabled={busy || !expanded}
-                      style={styles.category}
-                      onPress={() => {
-                        interact();
-                        setCategoryOpen(!categoryOpen);
-                      }}
+                  <Text
+                    style={styles.eyebrow}
+                    numberOfLines={1}
+                    adjustsFontSizeToFit
+                    minimumFontScale={0.85}
+                  >
+                    moneynoted. / PAYMENT DETECTED
+                  </Text>
+                  <Text style={styles.amount}>{amount}</Text>
+                  <Text style={styles.recipient} numberOfLines={2}>
+                    To {payment.recipient || 'Unknown recipient'}
+                  </Text>
+                  <Text style={styles.source}>
+                    {payment.method} · {payment.bank}
+                    {payment.account ? ` · ••${payment.account}` : ''}
+                  </Text>
+                  {category === 'expense' &&
+                  expenseCategory !== 'uncategorised' ? (
+                    <Text
+                      accessibilityLabel="Payment category"
+                      style={styles.source}
                     >
-                      <Text style={styles.buttonText}>
-                        {category === 'lent'
-                          ? 'Lent money'
-                          : customCategories.find(
-                              option => option.value === expenseCategory,
-                            )?.label || expenseCategoryLabel(expenseCategory)}
+                      {customCategories.find(
+                        option => option.value === expenseCategory,
+                      )?.label || expenseCategoryLabel(expenseCategory)}
+                      {payment.categorySource === 'vendor' && !categorySelected
+                        ? ' · Remembered'
+                        : ''}
+                    </Text>
+                  ) : null}
+                </Pressable>
+              </View>
+              <Animated.View
+                pointerEvents={expanded ? 'auto' : 'none'}
+                aria-hidden={!expanded}
+                accessibilityElementsHidden={!expanded}
+                importantForAccessibility={
+                  expanded ? 'auto' : 'no-hide-descendants'
+                }
+                style={[
+                  styles.reveal,
+                  {
+                    height: reveal.interpolate({
+                      inputRange: [0, 1],
+                      outputRange: [0, detailsHeight],
+                    }),
+                    opacity: reveal,
+                  },
+                ]}
+              >
+                <View
+                  style={styles.details}
+                  onLayout={event =>
+                    setDetailsHeight(event.nativeEvent.layout.height)
+                  }
+                >
+                  {confirmDiscard ? (
+                    <View accessibilityRole="alert">
+                      <Text style={styles.title}>Discard this entry?</Text>
+                      <Text style={styles.helper}>
+                        Remove {amount} from your history? Your bank payment and
+                        SMS stay unchanged.
                       </Text>
-                      <Icon
-                        name="down"
-                        color={colors.onPrimaryMuted}
-                        size={18}
-                      />
-                    </Pressable>
-                    {categoryOpen && (
-                      <ScrollView
-                        nestedScrollEnabled
-                        keyboardShouldPersistTaps="handled"
-                        style={styles.menu}
-                      >
-                        {[
-                          ...expenseCategories,
-                          ...customCategories,
-                          { value: 'lent', label: 'Lent money' } as const,
-                        ].map(option => (
-                          <Pressable
-                            key={option.value}
-                            accessibilityRole="radio"
-                            accessibilityLabel={option.label}
-                            accessibilityState={{
-                              checked:
-                                option.value === 'lent'
-                                  ? category === 'lent'
-                                  : category === 'expense' &&
-                                    expenseCategory === option.value,
-                            }}
-                            style={styles.menuItem}
-                            onPress={() => {
-                              setCategorySelected(true);
-                              setCategory(
-                                option.value === 'lent' ? 'lent' : 'expense',
-                              );
-                              setExpenseCategory(
-                                option.value === 'lent'
-                                  ? 'uncategorised'
-                                  : option.value,
-                              );
-                              setCategoryOpen(false);
-                              interact();
-                            }}
-                          >
-                            <Text style={styles.buttonText}>
-                              {option.label}
-                            </Text>
-                          </Pressable>
-                        ))}
-                      </ScrollView>
-                    )}
-                    <Pressable
-                      accessibilityRole="button"
-                      accessibilityLabel="Save now"
-                      disabled={busy || !expanded}
-                      style={[styles.save, busy && styles.disabled]}
-                      onPress={save}
-                    >
-                      <Icon name="check" size={18} color={colors.onAccent} />
-                      <Text style={styles.saveText}>
-                        {busy ? 'Saving…' : 'Save'}
-                      </Text>
-                    </Pressable>
-                    <View style={styles.links}>
                       <Pressable
                         accessibilityRole="button"
-                        accessibilityLabel="Edit details"
+                        accessibilityLabel="Keep entry"
                         disabled={busy || !expanded}
-                        style={styles.link}
-                        onPress={() =>
-                          onEdit({
-                            recipient: payment.recipient,
-                            remarks,
-                            category,
-                            expenseCategory,
-                            categorySelected,
-                          })
-                        }
-                      >
-                        <Text style={styles.buttonText}>Edit details</Text>
-                      </Pressable>
-                      <Pressable
-                        accessibilityRole="button"
-                        accessibilityLabel="Discard payment"
-                        disabled={busy || !expanded}
-                        style={styles.link}
+                        style={styles.secondary}
                         onPress={() => {
+                          setConfirmDiscard(false);
                           interact();
-                          setConfirmDiscard(true);
                         }}
                       >
-                        <Text style={styles.danger}>Discard</Text>
+                        <Text style={styles.buttonText}>Keep entry</Text>
+                      </Pressable>
+                      <Pressable
+                        accessibilityRole="button"
+                        accessibilityLabel="Discard entry"
+                        disabled={busy || !expanded}
+                        style={styles.secondary}
+                        onPress={discard}
+                      >
+                        <Text style={styles.danger}>Discard entry</Text>
                       </Pressable>
                     </View>
-                    <Text style={styles.privacy}>
-                      {isBrowser
-                        ? 'Sample data · saved in this browser'
-                        : 'Sample data · saved on this phone'}
+                  ) : (
+                    <>
+                      <Text style={styles.countdown}>
+                        {categoryOpen
+                          ? 'Choosing a category · payment already saved'
+                          : `Payment recorded · closes in ${Math.max(
+                              0,
+                              Math.ceil((deadline - now) / 1000),
+                            )}s`}
+                      </Text>
+                      <PaymentCategoryPicker
+                        category={category}
+                        value={expenseCategory}
+                        custom={customCategories}
+                        open={categoryOpen}
+                        disabled={busy || !expanded}
+                        remembered={
+                          payment.categorySource === 'vendor' &&
+                          !categorySelected
+                        }
+                        onOpen={() => {
+                          interact();
+                          setCategoryOpen(!categoryOpen);
+                        }}
+                        onSelect={value => {
+                          setCategorySelected(true);
+                          setCategory(value === 'lent' ? 'lent' : 'expense');
+                          setExpenseCategory(
+                            value === 'lent' ? 'uncategorised' : value,
+                          );
+                          setCategoryOpen(false);
+                          interact();
+                        }}
+                      />
+                      <View style={styles.fieldGroup}>
+                        <Text style={styles.label}>Remarks (optional)</Text>
+                        <TextInput
+                          accessibilityLabel="Popup remarks"
+                          value={remarks}
+                          tabIndex={expanded ? 0 : -1}
+                          onFocus={() => {
+                            if (expanded) interact();
+                          }}
+                          onChangeText={value => {
+                            interact();
+                            setRemarks(value);
+                          }}
+                          maxLength={500}
+                          multiline
+                          editable={!busy && expanded}
+                          placeholder="Add a note"
+                          placeholderTextColor={colors.onPrimaryMuted}
+                          style={styles.input}
+                        />
+                        <LocationAction
+                          compact
+                          item={payment}
+                          onInteraction={interact}
+                          onBusyChange={setLocationBusy}
+                        />
+                      </View>
+                      <View style={styles.divider} />
+                      <Pressable
+                        accessibilityRole="button"
+                        accessibilityLabel="Save now"
+                        disabled={busy || !expanded}
+                        style={[styles.save, busy && styles.disabled]}
+                        onPress={() => save(true)}
+                      >
+                        <Icon name="check" size={18} color={colors.onAccent} />
+                        <Text style={styles.saveText}>
+                          {busy ? 'Saving…' : 'Save'}
+                        </Text>
+                      </Pressable>
+                      <View style={styles.links}>
+                        <Pressable
+                          accessibilityRole="button"
+                          accessibilityLabel="Edit details"
+                          disabled={busy || !expanded}
+                          style={styles.link}
+                          onPress={() =>
+                            onEdit({
+                              recipient: payment.recipient,
+                              remarks,
+                              category,
+                              expenseCategory,
+                              categorySelected,
+                            })
+                          }
+                        >
+                          <Text style={styles.buttonText}>Edit details</Text>
+                        </Pressable>
+                        <Pressable
+                          accessibilityRole="button"
+                          accessibilityLabel="Discard payment"
+                          disabled={busy || !expanded}
+                          style={styles.link}
+                          onPress={() => {
+                            interact();
+                            setConfirmDiscard(true);
+                          }}
+                        >
+                          <Text style={styles.danger}>Discard</Text>
+                        </Pressable>
+                      </View>
+                      <Text style={styles.privacy}>
+                        {isBrowser
+                          ? 'Sample data · saved in this browser'
+                          : 'Sample data · saved on this phone'}
+                      </Text>
+                    </>
+                  )}
+                  {!!error && (
+                    <Text accessibilityRole="alert" style={styles.danger}>
+                      {error}
                     </Text>
-                  </>
-                )}
-                {!!error && (
-                  <Text accessibilityRole="alert" style={styles.danger}>
-                    {error}
-                  </Text>
-                )}
-              </View>
-            </Animated.View>
-          </ScrollView>
+                  )}
+                </View>
+              </Animated.View>
+            </ScrollView>
+          )}
         </Animated.View>
       </View>
     </Modal>
@@ -637,6 +663,22 @@ const createStyles = (colors: typeof baseColors & { onAccent: string }) =>
       boxShadow: '0 16px 48px #08102033',
     },
     summary: { paddingHorizontal: 20, paddingTop: 6, paddingBottom: 16 },
+    savedFeedback: {
+      flex: 1,
+      minHeight: 94,
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: 12,
+      paddingHorizontal: 22,
+    },
+    savedTick: {
+      width: 42,
+      height: 42,
+      borderRadius: 21,
+      alignItems: 'center',
+      justifyContent: 'center',
+    },
+    savedTitle: { color: colors.onPrimary, fontSize: 16, fontWeight: '600' },
     handleArea: { height: 22, alignItems: 'center', justifyContent: 'center' },
     handle: {
       width: 36,
@@ -654,7 +696,7 @@ const createStyles = (colors: typeof baseColors & { onAccent: string }) =>
     },
     amount: {
       fontSize: 34,
-      fontWeight: '400',
+      fontWeight: '600',
       letterSpacing: -1,
       color: colors.accent,
       marginBottom: 7,
@@ -669,8 +711,10 @@ const createStyles = (colors: typeof baseColors & { onAccent: string }) =>
       right: 0,
       paddingHorizontal: 22,
       paddingBottom: 18,
-      gap: 10,
+      gap: 16,
     },
+    fieldGroup: { gap: 8 },
+    divider: { height: 1, backgroundColor: colors.line, marginTop: 2 },
     countdown: { fontSize: 12, color: colors.onPrimaryMuted, marginBottom: 4 },
     label: { fontSize: 13, color: colors.onPrimaryMuted },
     input: {
@@ -685,22 +729,6 @@ const createStyles = (colors: typeof baseColors & { onAccent: string }) =>
       padding: 12,
       textAlignVertical: 'top',
     },
-    category: {
-      minHeight: 48,
-      borderRadius: 12,
-      paddingHorizontal: 14,
-      paddingVertical: 12,
-      backgroundColor: colors.primaryRaised,
-      flexDirection: 'row',
-      justifyContent: 'space-between',
-      alignItems: 'center',
-    },
-    menu: {
-      maxHeight: 200,
-      borderRadius: 12,
-      backgroundColor: colors.primaryRaised,
-    },
-    menuItem: { minHeight: 44, padding: 12 },
     buttonText: { color: colors.onPrimary, fontSize: 14 },
     save: {
       minHeight: 48,
@@ -721,8 +749,16 @@ const createStyles = (colors: typeof baseColors & { onAccent: string }) =>
       marginTop: 12,
       alignItems: 'center',
     },
-    links: { flexDirection: 'row', justifyContent: 'space-between' },
-    link: { minHeight: 44, justifyContent: 'center', paddingHorizontal: 6 },
+    links: { flexDirection: 'row', gap: 12 },
+    link: {
+      flex: 1,
+      minHeight: 48,
+      alignItems: 'center',
+      justifyContent: 'center',
+      paddingHorizontal: 10,
+      borderRadius: 12,
+      backgroundColor: colors.primaryRaised,
+    },
     danger: { color: colors.danger, fontSize: 14 },
     privacy: { color: colors.onPrimaryMuted, fontSize: 11, lineHeight: 17 },
     title: {

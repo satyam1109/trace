@@ -520,8 +520,8 @@ function WorkspaceContent() {
               { name: 'Home', icon: 'home', screen: 'home' },
               { name: 'History', icon: 'activity', screen: 'history' },
               { name: 'Add', icon: 'plus', screen: 'add' },
-              { name: 'Analytics', icon: 'arrowUp', screen: 'analytics' },
-              { name: 'Settings', icon: 'shield', screen: 'settings' },
+              { name: 'Analytics', icon: 'chart', screen: 'analytics' },
+              { name: 'Settings', icon: 'settings', screen: 'settings' },
             ].map(tab => (
               <Pressable
                 key={tab.name}
@@ -621,6 +621,7 @@ function WorkspaceContent() {
           customCategories={store.finance.categories.map(cat => ({
             value: cat.id as import('../categories').ExpenseCategory,
             label: cat.name,
+            icon: cat.icon,
           }))}
           onSaved={() => {
             setPopup(null);
